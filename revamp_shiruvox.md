@@ -119,8 +119,11 @@ untouched in `Product/`.
 
 ### Phase 0 — Repo & skeleton
 - Init new git repo at `E:\Work\Product\ShiruVox`
-- Backend skeleton: `backend/app/core/` (settings, DB session per open question #1, JWT security),
-  `backend/api/v1/` router mount point, `main.py`
+- Backend skeleton: `backend/core/` (settings, DB session per open question #1, JWT security) — path
+  corrected 2026-09-16 to match `backend_structure.txt`'s naming/layout convention adopted mid-Phase-0
+  (see `docs/superpowers/plans/2026-09-16-phase0-shiruvox-skeleton.md`'s header ruling; originally
+  written as `backend/app/core/` before that convention existed), `backend/api/v1/` router mount
+  point, `main.py`
 - Frontend skeleton: React + Vite + Tailwind, empty auth-gated shell
 - **Verify:** backend boots (`uvicorn main:app`), frontend dev server boots, a health-check route
   returns 200 through both.
