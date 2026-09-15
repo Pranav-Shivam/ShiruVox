@@ -3,7 +3,7 @@ from typing import Optional
 
 import jwt
 
-from core.settings import get_settings
+from core.config import get_settings
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:

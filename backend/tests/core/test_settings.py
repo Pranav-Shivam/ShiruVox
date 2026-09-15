@@ -1,6 +1,6 @@
 import os
 
-from core.settings import get_settings
+from core.config import get_settings
 
 
 def test_settings_loads_database_url_from_env(monkeypatch):
