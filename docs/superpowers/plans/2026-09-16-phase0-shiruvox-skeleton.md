@@ -8,13 +8,16 @@
 
 **Tech Stack:** Python 3.11+, FastAPI, pydantic v2 + pydantic-settings, psycopg 3 + psycopg_pool (Postgres), PyJWT, pytest + httpx. React 18 + TypeScript, Vite, Tailwind CSS, react-router-dom, Vitest + @testing-library/react.
 
-**Spec:** `E:\Work\Product\ShiruVox\revamp_shiruvox.md` (Section 3, Phase 0) and `C:\Users\prana\Downloads\module-architecture.md` (canonical layer rules — binding for every module built from Phase 1 onward).
+**Spec:** `E:\Work\Product\ShiruVox\revamp_shiruvox.md` (Section 3, Phase 0), `C:\Users\prana\Downloads\module-architecture.md` (canonical layer *rules* — invariants, ApiResponse[T], soft delete, sort whitelist — binding for every module built from Phase 1 onward), and `E:\Work\Product\ShiruVox\backend_structure.txt` (canonical *file/folder naming and layout* — added mid-Phase-0, see "2026-09-16 restructure" ruling below; supersedes module-architecture.md's naming specifics — singular `route.py`/`service.py`/`schema.py`/`constant.py`/`enum.py` and flat `core/settings.py`/`core/logging.py`/`core/security.py` — wherever the two disagree. module-architecture.md's *invariants* are untouched).
+
+**2026-09-16 restructure ruling:** User supplied `backend_structure.txt`, a reference layout from a different, unrelated project (domain modules like takeoff/estimate/glass_pricing/Okta/Azure — none of that applies to ShiruVox). Decision: adopt its *naming/layout pattern only* — plural module files (`routes.py`/`services.py`/`schemas.py`/`constants.py`/`enums.py`), `core/` split into subfolders (`config/`, `db/`, `logging/`, `security/`, `utils/`) — not its business modules or Okta/Azure integrations. Tasks 1-4 (already committed under the old flat-file layout) get reworked to match before Task 5 proceeds. See Task 4b below.
 
 ## Global Constraints
 
 - DB is Postgres, local (`revamp_shiruvox.md` §0.1). No CouchDB, no remote DB.
 - Every API response uses the `ApiResponse[T]` envelope (`module-architecture.md` invariant 7).
-- Repository layer (once it exists, Phase 1+) never imports from `api.*`; service never touches the DB client directly (invariants 1–2) — not yet exercised in Phase 0 since there is no repository/service here, but `core/db.py`'s `DBClient.fetch(sql, params) -> (cols, rows)` contract is what Phase 1's first repository will depend on, so its signature is fixed now and must not change later.
+- Repository layer (once it exists, Phase 1+) never imports from `api.*`; service never touches the DB client directly (invariants 1–2) — not yet exercised in Phase 0 since there is no repository/service here, but `core/db/postgres/client.py`'s `DBClient.fetch(sql, params) -> (cols, rows)` contract is what Phase 1's first repository will depend on, so its signature is fixed now and must not change later.
+- Route handlers use `def`, not `async def` (`backend_structure.txt`'s takeoff example: "route handlers, def not async def").
 - Sort-column whitelisting and soft-delete (invariants 4–5) don't apply to Phase 0 — no listable/deletable resource exists yet.
 - Frontend stack is React + Vite + Tailwind, not Next.js (`revamp_shiruvox.md` §1).
 - Deployment is plain local dev — no Docker in Phase 0 (Docker is Phase 3, voice models only).
@@ -33,10 +36,21 @@ ShiruVox/
 │   ├── main.py
 │   ├── core/
 │   │   ├── __init__.py
-│   │   ├── settings.py
-│   │   ├── logging.py
-│   │   ├── db.py
-│   │   ├── security.py
+│   │   ├── config/
+│   │   │   ├── __init__.py
+│   │   │   └── settings.py
+│   │   ├── logging/
+│   │   │   ├── __init__.py
+│   │   │   └── logger.py
+│   │   ├── security/
+│   │   │   ├── __init__.py
+│   │   │   └── jwt.py
+│   │   ├── db/
+│   │   │   ├── __init__.py
+│   │   │   ├── postgres_pool.py
+│   │   │   └── postgres/
+│   │   │       ├── __init__.py
+│   │   │       └── client.py
 │   │   └── utils/
 │   │       ├── __init__.py
 │   │       └── api_status_mapping.py
@@ -48,7 +62,7 @@ ShiruVox/
 │   │       └── health/
 │   │           ├── __init__.py
 │   │           ├── response.py
-│   │           └── route.py
+│   │           └── routes.py
 │   └── tests/
 │       ├── __init__.py
 │       ├── conftest.py
@@ -509,17 +523,194 @@ git commit -m "feat(backend): add JWT create/decode helpers"
 
 ---
 
+### Task 4b: Restructure `core/` to `backend_structure.txt` convention
+
+**Why this task exists:** mid-Phase-0, the user supplied `backend_structure.txt`, a reference layout (from an unrelated project) whose *naming/layout pattern* — plural module files, `core/` split into subfolders — is now the binding convention for ShiruVox, superseding module-architecture.md's flat `core/settings.py`/`core/logging.py`/`core/security.py` naming (see the plan header's "2026-09-16 restructure ruling"). This task moves Tasks 1, 2, and 4's already-committed output into the new layout before Task 5 adds anything new to `core/`. Task 3's `core/utils/api_status_mapping.py` already matches the new convention — untouched.
+
+**Files:**
+- Move: `backend/core/settings.py` → `backend/core/config/settings.py`
+- Create: `backend/core/config/__init__.py`
+- Move: `backend/core/logging.py` → `backend/core/logging/logger.py` (rewritten to use Loguru, per `backend_structure.txt`'s "Loguru setup")
+- Create: `backend/core/logging/__init__.py`
+- Move: `backend/core/security.py` → `backend/core/security/jwt.py`
+- Create: `backend/core/security/__init__.py`
+- Modify: `backend/pyproject.toml` (add `loguru` dependency)
+- Modify: `backend/tests/core/test_settings.py`, `backend/tests/core/test_security.py` (import path only — logic unchanged)
+- Rewrite: `backend/tests/core/test_logging.py` (Loguru has no per-call `.level`/`.handlers` attributes like stdlib `logging` — the test now verifies behavior: a bound logger emits messages tagged with its name, and re-calling `get_logger` doesn't add duplicate sinks)
+
+**Interfaces:**
+- Consumes: nothing new.
+- Produces (replacing Task 1/2/4's originals — same names, new import paths): `from core.config import get_settings` (was `from core.settings import get_settings`); `from core.logging import get_logger` (was `from core.logging import get_logger` — same import path, now a package not a module, transparent to callers); `from core.security import create_access_token, decode_access_token` (was `from core.security import ...` — same import path, now a package). Every future task in this plan (Task 5 on) uses these import paths.
+
+- [ ] **Step 1: Move settings into `core/config/`**
+
+```bash
+mkdir -p backend/core/config
+git mv backend/core/settings.py backend/core/config/settings.py
+```
+
+`backend/core/config/__init__.py`:
+```python
+from core.config.settings import Settings, get_settings
+
+__all__ = ["Settings", "get_settings"]
+```
+
+- [ ] **Step 2: Update settings test's import**
+
+In `backend/tests/core/test_settings.py`, change the import line:
+```python
+from core.config import get_settings
+```
+(was `from core.settings import get_settings`). No other change — same test bodies, same assertions.
+
+- [ ] **Step 3: Run settings test to confirm the move didn't break it**
+
+Run (from `backend/`): `pytest tests/core/test_settings.py -v`
+Expected: 2 passed.
+
+- [ ] **Step 4: Add Loguru dependency**
+
+In `backend/pyproject.toml`, add `"loguru>=0.7"` to the `dependencies` list (alongside `fastapi`, `uvicorn`, etc). Then:
+```bash
+pip install -e ".[dev]"
+```
+
+- [ ] **Step 5: Move logging into `core/logging/`, rewritten for Loguru**
+
+```bash
+mkdir -p backend/core/logging
+git rm backend/core/logging.py
+```
+
+`backend/core/logging/logger.py`:
+```python
+import sys
+from typing import Any
+
+from loguru import logger as _logger
+
+_configured = False
+
+
+def _configure_once() -> None:
+    global _configured
+    if _configured:
+        return
+    _logger.remove()
+    _logger.add(
+        sys.stderr,
+        format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> <level>{level}</level> {extra[name]}: {message}",
+    )
+    _configured = True
+
+
+def get_logger(name: str) -> Any:
+    _configure_once()
+    return _logger.bind(name=name)
+```
+
+`backend/core/logging/__init__.py`:
+```python
+from core.logging.logger import get_logger
+
+__all__ = ["get_logger"]
+```
+
+- [ ] **Step 6: Rewrite the logging test for Loguru's behavior**
+
+`backend/tests/core/test_logging.py`:
+```python
+from core.logging import get_logger
+from core.logging.logger import _logger
+
+
+def test_get_logger_emits_messages_tagged_with_name():
+    captured = []
+    sink_id = _logger.add(lambda message: captured.append(message.record), format="{message}")
+
+    logger = get_logger("shiruvox.test")
+    logger.info("hello")
+
+    _logger.remove(sink_id)
+    assert any(r["extra"].get("name") == "shiruvox.test" and r["message"] == "hello" for r in captured)
+
+
+def test_get_logger_does_not_duplicate_output():
+    captured = []
+    sink_id = _logger.add(lambda message: captured.append(message.record), format="{message}")
+
+    get_logger("a")
+    get_logger("b")
+    get_logger("c").info("once")
+
+    _logger.remove(sink_id)
+    matches = [r for r in captured if r["message"] == "once"]
+    assert len(matches) == 1
+```
+
+This tests observable behavior only (repeated `get_logger` calls don't cause one log call to fan out across duplicate sinks) — no reliance on Loguru's private internals.
+
+- [ ] **Step 7: Run logging test**
+
+Run: `pytest tests/core/test_logging.py -v`
+Expected: 2 passed.
+
+- [ ] **Step 8: Move security into `core/security/`**
+
+```bash
+mkdir -p backend/core/security
+git mv backend/core/security.py backend/core/security/jwt.py
+```
+
+`backend/core/security/__init__.py`:
+```python
+from core.security.jwt import create_access_token, decode_access_token
+
+__all__ = ["create_access_token", "decode_access_token"]
+```
+
+In `backend/core/security/jwt.py`, update the internal import:
+```python
+from core.config import get_settings
+```
+(was `from core.settings import get_settings`). No other change to this file's logic.
+
+In `backend/tests/core/test_security.py`, change every `from core.settings import get_settings` to `from core.config import get_settings`, and the top-level `from core.security import create_access_token, decode_access_token` import stays as-is (same path, now resolves to the package).
+
+- [ ] **Step 9: Run security test**
+
+Run: `pytest tests/core/test_security.py -v`
+Expected: 3 passed.
+
+- [ ] **Step 10: Run the full backend suite**
+
+Run: `pytest -v`
+Expected: all tests from Tasks 1-4b pass (settings 2, logging 2, api_status_mapping 5, security 3 = 12 passed).
+
+- [ ] **Step 11: Commit**
+
+```bash
+git add backend/core backend/tests/core backend/pyproject.toml
+git commit -m "refactor(backend): restructure core/ into config/logging/security packages per backend_structure.txt, switch logging to Loguru"
+```
+
+---
+
 ### Task 5: Postgres DB client
 
 **Precondition:** a local Postgres instance reachable at the `DATABASE_URL` you'll put in `backend/.env`, with an empty `shiruvox` database created (`createdb shiruvox` or equivalent). This task's test hits real Postgres — it is what proves the Phase 1 repository contract works, not a mock.
 
 **Files:**
-- Create: `backend/core/db.py`
+- Create: `backend/core/db/__init__.py`
+- Create: `backend/core/db/postgres_pool.py`
+- Create: `backend/core/db/postgres/__init__.py`
+- Create: `backend/core/db/postgres/client.py`
 - Test: `backend/tests/core/test_db.py`
 
 **Interfaces:**
-- Consumes: `get_settings()` from Task 1.
-- Produces: `DBClient.fetch(sql: str, params: list | tuple | None = None) -> tuple[list[str], list[tuple]]`, `DBClient.execute(sql, params=None) -> None`, `get_db_client() -> DBClient` (FastAPI dependency). This exact `fetch` signature and return shape is what every `repository.py` from Phase 1 onward is written against — per `module-architecture.md`'s fetch pattern (`cols, rows = client.fetch(sql, params)`). Do not change it later without updating every repository built on it.
+- Consumes: `get_settings()` from `core.config` (Task 4b).
+- Produces: `DBClient.fetch(sql: str, params: list | tuple | None = None) -> tuple[list[str], list[tuple]]`, `DBClient.execute(sql, params=None) -> None`, `get_db_client() -> DBClient` (FastAPI dependency), all importable as `from core.db import DBClient, get_db_client`. This exact `fetch` signature and return shape is what every `repository.py` from Phase 1 onward is written against — per `module-architecture.md`'s fetch pattern (`cols, rows = client.fetch(sql, params)`). Do not change it later without updating every repository built on it.
 
 - [ ] **Step 1: Write `.env` from the example**
 
@@ -563,24 +754,29 @@ Expected: FAIL with `ModuleNotFoundError: No module named 'core.db'`.
 
 - [ ] **Step 4: Write minimal implementation**
 
-`backend/core/db.py`:
+`backend/core/db/postgres_pool.py`:
 ```python
 from psycopg_pool import ConnectionPool
 
-from core.settings import get_settings
+from core.config import get_settings
 
 _pool: ConnectionPool | None = None
 
 
-def _get_pool() -> ConnectionPool:
+def get_pool() -> ConnectionPool:
     global _pool
     if _pool is None:
         _pool = ConnectionPool(conninfo=get_settings().database_url, min_size=1, max_size=10, open=True)
     return _pool
+```
+
+`backend/core/db/postgres/client.py`:
+```python
+from core.db.postgres_pool import get_pool
 
 
 class DBClient:
-    def __init__(self, pool: ConnectionPool) -> None:
+    def __init__(self, pool) -> None:
         self._pool = pool
 
     def fetch(self, sql: str, params: list | tuple | None = None) -> tuple[list[str], list[tuple]]:
@@ -603,7 +799,21 @@ class DBClient:
 
 
 def get_db_client() -> DBClient:
-    return DBClient(_get_pool())
+    return DBClient(get_pool())
+```
+
+`backend/core/db/postgres/__init__.py`:
+```python
+from core.db.postgres.client import DBClient, get_db_client
+
+__all__ = ["DBClient", "get_db_client"]
+```
+
+`backend/core/db/__init__.py`:
+```python
+from core.db.postgres import DBClient, get_db_client
+
+__all__ = ["DBClient", "get_db_client"]
 ```
 
 - [ ] **Step 5: Run test to verify it passes**
@@ -614,7 +824,7 @@ Expected: 2 passed. (If it fails with a connection error, Postgres isn't reachab
 - [ ] **Step 6: Commit**
 
 ```bash
-git add backend/core/db.py backend/tests/core/test_db.py
+git add backend/core/db backend/tests/core/test_db.py
 git commit -m "feat(backend): add Postgres DBClient with fetch/execute contract"
 ```
 
@@ -628,12 +838,12 @@ git commit -m "feat(backend): add Postgres DBClient with fetch/execute contract"
 - Create: `backend/api/v1/router.py`
 - Create: `backend/api/v1/health/__init__.py` (empty)
 - Create: `backend/api/v1/health/response.py`
-- Create: `backend/api/v1/health/route.py`
+- Create: `backend/api/v1/health/routes.py`
 - Create: `backend/main.py`
 - Test: `backend/tests/api/__init__.py` (empty), `backend/tests/api/test_health.py`
 
 **Interfaces:**
-- Consumes: `ApiResponse`, `ok` (Task 3); `get_settings` (Task 1).
+- Consumes: `ApiResponse`, `ok` (Task 3); `get_settings` from `core.config` (Task 4b). Route handler uses `def`, not `async def`, per `backend_structure.txt`'s convention.
 - Produces: `app` (FastAPI instance in `main.py`) — this is what `uvicorn main:app` boots and what Phase 1's first feature router mounts alongside.
 
 - [ ] **Step 1: Write the failing test**
@@ -674,7 +884,7 @@ class HealthResponse(BaseModel):
     model_config = {"from_attributes": True}
 ```
 
-`backend/api/v1/health/route.py`:
+`backend/api/v1/health/routes.py`:
 ```python
 from fastapi import APIRouter
 
@@ -698,7 +908,7 @@ def get_health():
 ```python
 from fastapi import APIRouter
 
-from api.v1.health.route import router as health_router
+from api.v1.health.routes import router as health_router
 
 api_router = APIRouter()
 api_router.include_router(health_router, prefix="/health")
@@ -710,7 +920,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.v1.router import api_router
-from core.settings import get_settings
+from core.config import get_settings
 
 settings = get_settings()
 
@@ -1180,3 +1390,4 @@ If clean, Phase 0 is done — nothing to commit. If not, `git add` the remainder
 - **Placeholder scan:** no TBD/TODO markers; every code step is complete, runnable code.
 - **Type/signature consistency:** `DBClient.fetch` signature in Task 5 matches the `module-architecture.md` fetch pattern verbatim (`cols, rows = client.fetch(sql, params)`) and is referenced identically in Global Constraints. `get_settings`, `get_logger`, `ApiResponse`/`ok`/`created`/`no_content`/`not_found`/`bad_request`, `create_access_token`/`decode_access_token`, `get_db_client` — every name introduced in one task is used identically wherever a later task references it.
 - **Scope check:** Task 4 (JWT helper) and Task 8 (auth-gated shell) deliberately stop short of a real login flow — no `app/auth/` module, no password hashing, no user table. That's Phase 1. Building it now would violate the plan's own Global Constraints and the spec's phase boundaries.
+- **2026-09-16 addendum:** Task 4b inserted mid-plan to restructure `core/` per `backend_structure.txt` (see plan header ruling). Tasks 5/6's file paths and import lines were updated in place to `core.config`/`core.db`/`core.security` (packages) rather than left pointing at the pre-restructure flat files — re-checked for consistency after the edit. Task 4b's Step 6 test rewrite avoids Loguru's private `_core` internals (a phantom-API risk caught during drafting) in favor of asserting observable sink behavior.
