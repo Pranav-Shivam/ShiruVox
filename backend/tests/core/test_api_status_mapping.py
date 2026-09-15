@@ -1,4 +1,3 @@
-import pytest
 from fastapi import HTTPException, status
 
 from core.utils.api_status_mapping import ApiResponse, bad_request, created, no_content, not_found, ok
