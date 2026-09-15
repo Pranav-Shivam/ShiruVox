@@ -1,9 +1,11 @@
 import os
+from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/shiruvox")
-os.environ.setdefault("JWT_SECRET", "dev-secret-change-me")
+if not (Path(__file__).parent / ".env").exists():
+    os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/shiruvox")
+    os.environ.setdefault("JWT_SECRET", "dev-secret-change-me")
 
 
 @pytest.fixture(autouse=True)

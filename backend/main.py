@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.v1.router import api_router
 from core.config import get_settings
-from core.db.postgres_pool import get_pool
+from core.db import close_pool
 
 settings = get_settings()
 
@@ -13,7 +13,7 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     yield
-    get_pool().close()
+    close_pool()
 
 
 app = FastAPI(title="ShiruVox", lifespan=lifespan)

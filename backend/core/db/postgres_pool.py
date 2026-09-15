@@ -15,3 +15,11 @@ def get_pool() -> ConnectionPool:
             if _pool is None:
                 _pool = ConnectionPool(conninfo=get_settings().database_url, min_size=1, max_size=10, open=True)
     return _pool
+
+
+def close_pool() -> None:
+    global _pool
+    with _pool_lock:
+        if _pool is not None:
+            _pool.close()
+            _pool = None
