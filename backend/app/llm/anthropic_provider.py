@@ -1,0 +1,23 @@
+from typing import Optional
+
+from anthropic import Anthropic
+
+from app.llm.base import ChatMessage, CompletionResult, LLMProvider
+
+
+class AnthropicProvider(LLMProvider):
+    name = "anthropic"
+    default_model = "claude-haiku-4-5"
+
+    def __init__(self, api_key: str) -> None:
+        self._client = Anthropic(api_key=api_key)
+
+    def complete(self, messages: list[ChatMessage], model: Optional[str] = None) -> CompletionResult:
+        chosen_model = model or self.default_model
+        system_parts = [m.content for m in messages if m.role == "system"]
+        turns = [{"role": m.role, "content": m.content} for m in messages if m.role != "system"]
+        kwargs = {"model": chosen_model, "max_tokens": 1024, "messages": turns}
+        if system_parts:
+            kwargs["system"] = "\n".join(system_parts)
+        response = self._client.messages.create(**kwargs)
+        return CompletionResult(text=response.content[0].text, provider=self.name, model=chosen_model)

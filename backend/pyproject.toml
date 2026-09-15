@@ -12,6 +12,7 @@ dependencies = [
     "pyjwt>=2.9",
     "loguru>=0.7",
     "openai>=1.68",
+    "anthropic>=0.40",
 ]
 
 [project.optional-dependencies]
