@@ -24,7 +24,7 @@ def test_settings_is_cached(monkeypatch):
 def test_settings_has_phase1_defaults(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost:5432/shiruvox")
     monkeypatch.setenv("JWT_SECRET", "test-secret")
-    monkeypatch.delenv("OLLAMA_HOST", raising=False)
+    monkeypatch.delenv("SHIRUVOX_OLLAMA_HOST", raising=False)
     monkeypatch.delenv("CHROMA_PERSIST_DIR", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)

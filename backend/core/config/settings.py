@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Optional
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,7 +17,7 @@ class Settings(BaseSettings):
     openai_api_key: Optional[str] = None
     anthropic_api_key: Optional[str] = None
     gemini_api_key: Optional[str] = None
-    ollama_host: str = "http://localhost:11434"
+    ollama_host: str = Field(default="http://localhost:11434", validation_alias="SHIRUVOX_OLLAMA_HOST")
     chroma_persist_dir: str = "./data/chroma"
 
 
