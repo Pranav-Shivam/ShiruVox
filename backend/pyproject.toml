@@ -15,6 +15,7 @@ dependencies = [
     "anthropic>=0.40",
     "google-genai>=1.0",
     "ollama>=0.4",
+    "chromadb>=0.5",
 ]
 
 [project.optional-dependencies]
