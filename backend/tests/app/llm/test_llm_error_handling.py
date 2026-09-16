@@ -50,6 +50,13 @@ def test_ensure_text_rejects_none_and_empty():
     assert _ensure_text("hello") == "hello"
 
 
+def test_ensure_stream_yielded_rejects_false():
+    from app.llm.base import _ensure_stream_yielded
+    with pytest.raises(LLMError):
+        _ensure_stream_yielded(False)
+    _ensure_stream_yielded(True)
+
+
 def test_registry_cache_invalidates_when_reset(monkeypatch):
     """Regression test: cached providers must not leak stale monkeypatched
     settings across test boundaries. After reset_registry() is called,

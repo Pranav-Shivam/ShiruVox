@@ -3,7 +3,7 @@ from typing import Iterator, Optional
 import ollama
 from ollama import Client
 
-from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_text
+from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_stream_yielded, _ensure_text
 
 
 class OllamaProvider(LLMProvider):
@@ -27,6 +27,7 @@ class OllamaProvider(LLMProvider):
 
     def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
         chosen_model = model or self.default_model
+        yielded = False
         try:
             for chunk in self._client.chat(
                 model=chosen_model,
@@ -34,6 +35,8 @@ class OllamaProvider(LLMProvider):
                 stream=True,
             ):
                 if chunk.message.content:
+                    yielded = True
                     yield chunk.message.content
         except ollama.ResponseError as exc:
             raise LLMError(f"Ollama streaming request failed: {exc}") from exc
+        _ensure_stream_yielded(yielded)

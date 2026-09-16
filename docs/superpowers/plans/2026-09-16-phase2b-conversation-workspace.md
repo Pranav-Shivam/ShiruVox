@@ -665,8 +665,11 @@ class ChatService:
         citations = [{"chunk_id": h.chunk_id, "page_number": h.page_number, "timestamp_seconds": h.timestamp_seconds}
                      for h in hits]
 
-        history_items, _ = self._messages.list_by_conversation(client, conversation.id, page=1, page_size=HISTORY_LIMIT)
-        history = [ChatMessage(role=m.role, content=m.content) for m in history_items]
+        # list_by_conversation returns the OLDEST page first (ORDER BY created_at ASC) —
+        # fetch everything and slice the last HISTORY_LIMIT so the just-inserted current
+        # message is never dropped once a conversation exceeds HISTORY_LIMIT messages.
+        history_items, _ = self._messages.list_by_conversation(client, conversation.id, page=1, page_size=10_000)
+        history = [ChatMessage(role=m.role, content=m.content) for m in history_items[-HISTORY_LIMIT:]]
 
         persona = PERSONAS.get(persona_id) if persona_id else None
         system_prompt = persona.system_prompt if persona else "You are a helpful tutor answering questions about the provided material."
@@ -811,8 +814,10 @@ Expected: FAIL — `AttributeError: 'ChatService' object has no attribute 'dual_
 
         for persona_id in (persona_a, persona_b):
             persona = PERSONAS[persona_id]
-            history_items, _ = self._messages.list_by_conversation(client, conversation.id, page=1, page_size=HISTORY_LIMIT)
-            history = [ChatMessage(role=m.role, content=m.content) for m in history_items]
+            # Same fix as send_message: list_by_conversation returns oldest-first, so
+            # fetch everything and slice the most recent HISTORY_LIMIT in Python.
+            history_items, _ = self._messages.list_by_conversation(client, conversation.id, page=1, page_size=10_000)
+            history = [ChatMessage(role=m.role, content=m.content) for m in history_items[-HISTORY_LIMIT:]]
             messages = [
                 ChatMessage(role="system", content=f"{persona.system_prompt}\n\nRelevant context:\n{context_text}"),
                 *history,

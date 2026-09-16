@@ -3,7 +3,7 @@ from typing import Iterator, Optional
 import anthropic
 from anthropic import Anthropic
 
-from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_text
+from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_stream_yielded, _ensure_text
 
 
 class AnthropicProvider(LLMProvider):
@@ -36,9 +36,13 @@ class AnthropicProvider(LLMProvider):
         kwargs = {"model": chosen_model, "max_tokens": 1024, "messages": turns}
         if system_parts:
             kwargs["system"] = "\n".join(system_parts)
+        yielded = False
         try:
             with self._client.messages.stream(**kwargs) as stream:
                 for text in stream.text_stream:
+                    if text:
+                        yielded = True
                     yield text
         except anthropic.AnthropicError as exc:
             raise LLMError(f"Anthropic streaming request failed: {exc}") from exc
+        _ensure_stream_yielded(yielded)

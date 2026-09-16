@@ -3,7 +3,7 @@ from typing import Iterator, Optional
 from google import genai
 from google.genai import errors as genai_errors
 
-from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_text
+from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_stream_yielded, _ensure_text
 
 
 class GeminiProvider(LLMProvider):
@@ -26,9 +26,12 @@ class GeminiProvider(LLMProvider):
     def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
         chosen_model = model or self.default_model
         prompt = "\n\n".join(f"{m.role}: {m.content}" for m in messages)
+        yielded = False
         try:
             for chunk in self._client.models.generate_content_stream(model=chosen_model, contents=prompt):
                 if chunk.text:
+                    yielded = True
                     yield chunk.text
         except genai_errors.APIError as exc:
             raise LLMError(f"Gemini streaming request failed: {exc}") from exc
+        _ensure_stream_yielded(yielded)

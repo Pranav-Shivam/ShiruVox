@@ -3,7 +3,7 @@ from typing import Iterator, Optional
 import openai
 from openai import OpenAI
 
-from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_text
+from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_stream_yielded, _ensure_text
 
 
 class OpenAIProvider(LLMProvider):
@@ -27,6 +27,7 @@ class OpenAIProvider(LLMProvider):
 
     def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
         chosen_model = model or self.default_model
+        yielded = False
         try:
             response_stream = self._client.chat.completions.create(
                 model=chosen_model,
@@ -36,6 +37,8 @@ class OpenAIProvider(LLMProvider):
             for chunk in response_stream:
                 delta = chunk.choices[0].delta.content
                 if delta:
+                    yielded = True
                     yield delta
         except openai.OpenAIError as exc:
             raise LLMError(f"OpenAI streaming request failed: {exc}") from exc
+        _ensure_stream_yielded(yielded)

@@ -26,6 +26,11 @@ def _ensure_text(text: Optional[str]) -> str:
     return text
 
 
+def _ensure_stream_yielded(yielded: bool) -> None:
+    if not yielded:
+        raise LLMError("LLM provider returned an empty streaming completion.")
+
+
 class LLMProvider(ABC):
     name: str
     default_model: str
