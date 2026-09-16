@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Iterator, Optional
 
 import openai
 from openai import OpenAI
@@ -24,3 +24,18 @@ class OpenAIProvider(LLMProvider):
             raise LLMError(f"OpenAI request failed: {exc}") from exc
         text = _ensure_text(response.choices[0].message.content)
         return CompletionResult(text=text, provider=self.name, model=chosen_model)
+
+    def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
+        chosen_model = model or self.default_model
+        try:
+            response_stream = self._client.chat.completions.create(
+                model=chosen_model,
+                messages=[{"role": m.role, "content": m.content} for m in messages],
+                stream=True,
+            )
+            for chunk in response_stream:
+                delta = chunk.choices[0].delta.content
+                if delta:
+                    yield delta
+        except openai.OpenAIError as exc:
+            raise LLMError(f"OpenAI streaming request failed: {exc}") from exc

@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Iterator, Optional
 
 import ollama
 from ollama import Client
@@ -24,3 +24,16 @@ class OllamaProvider(LLMProvider):
             raise LLMError(f"Ollama request failed: {exc}") from exc
         text = _ensure_text(response.message.content)
         return CompletionResult(text=text, provider=self.name, model=chosen_model)
+
+    def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
+        chosen_model = model or self.default_model
+        try:
+            for chunk in self._client.chat(
+                model=chosen_model,
+                messages=[{"role": m.role, "content": m.content} for m in messages],
+                stream=True,
+            ):
+                if chunk.message.content:
+                    yield chunk.message.content
+        except ollama.ResponseError as exc:
+            raise LLMError(f"Ollama streaming request failed: {exc}") from exc

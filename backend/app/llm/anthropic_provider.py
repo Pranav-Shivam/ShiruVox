@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Iterator, Optional
 
 import anthropic
 from anthropic import Anthropic
@@ -28,3 +28,17 @@ class AnthropicProvider(LLMProvider):
             raise LLMError("Anthropic returned an empty completion.")
         text = _ensure_text(response.content[0].text)
         return CompletionResult(text=text, provider=self.name, model=chosen_model)
+
+    def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
+        chosen_model = model or self.default_model
+        system_parts = [m.content for m in messages if m.role == "system"]
+        turns = [{"role": m.role, "content": m.content} for m in messages if m.role != "system"]
+        kwargs = {"model": chosen_model, "max_tokens": 1024, "messages": turns}
+        if system_parts:
+            kwargs["system"] = "\n".join(system_parts)
+        try:
+            with self._client.messages.stream(**kwargs) as stream:
+                for text in stream.text_stream:
+                    yield text
+        except anthropic.AnthropicError as exc:
+            raise LLMError(f"Anthropic streaming request failed: {exc}") from exc

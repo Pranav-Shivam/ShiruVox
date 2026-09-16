@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional
+from typing import Iterator, Optional
 
 
 class LLMError(Exception):
@@ -33,3 +33,7 @@ class LLMProvider(ABC):
     @abstractmethod
     def complete(self, messages: list[ChatMessage], model: Optional[str] = None) -> CompletionResult:
         """Send messages to the provider and return a single completion."""
+
+    @abstractmethod
+    def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
+        """Send messages to the provider and yield text chunks as they arrive."""

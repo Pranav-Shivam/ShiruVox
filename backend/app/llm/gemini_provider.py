@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Iterator, Optional
 
 from google import genai
 from google.genai import errors as genai_errors
@@ -22,3 +22,13 @@ class GeminiProvider(LLMProvider):
             raise LLMError(f"Gemini request failed: {exc}") from exc
         text = _ensure_text(response.text)
         return CompletionResult(text=text, provider=self.name, model=chosen_model)
+
+    def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
+        chosen_model = model or self.default_model
+        prompt = "\n\n".join(f"{m.role}: {m.content}" for m in messages)
+        try:
+            for chunk in self._client.models.generate_content_stream(model=chosen_model, contents=prompt):
+                if chunk.text:
+                    yield chunk.text
+        except genai_errors.APIError as exc:
+            raise LLMError(f"Gemini streaming request failed: {exc}") from exc
