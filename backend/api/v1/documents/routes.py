@@ -32,7 +32,8 @@ def _to_response(doc) -> DocumentResponse:
 def upload(file: UploadFile, client: DBClient, user_id: CurrentUserId):
     pdf_bytes = file.file.read()
     document = _service.ingest_pdf(client, user_id, file.filename, pdf_bytes)
-    return created(_to_response(document), message="Document uploaded.")
+    message = "Document uploaded, but processing failed." if document.status == "failed" else "Document uploaded."
+    return created(_to_response(document), message=message)
 
 
 @router.get(

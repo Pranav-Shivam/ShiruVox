@@ -5,6 +5,7 @@ import pymupdf
 
 from app.documents.repository import DocumentRepository
 from app.documents.service import DocumentService
+from app.vectorstore.store import VectorStore
 from core.db import get_db_client
 from migrations.apply import apply_all
 
@@ -48,6 +49,81 @@ def test_ingest_pdf_marks_failed_on_corrupt_input():
     document = DocumentService().ingest_pdf(client, user_id, "corrupt.pdf", b"not a real pdf")
 
     assert document.status == "failed"
+
+
+def test_ingest_pdf_page_count_reflects_real_total_pages_not_non_blank_chunks():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    # 3 physical pages, but page 2 is blank (no insert_text call) so it yields
+    # no chunk. page_count must still be 3, not 2, or a UI iterating 1..page_count
+    # would never reach the real page 3.
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), "Page one text.")
+    doc.new_page()  # blank page, no text
+    doc.new_page().insert_text((72, 72), "Page three text.")
+    pdf_bytes = doc.tobytes()
+
+    document = DocumentService().ingest_pdf(client, user_id, "gappy.pdf", pdf_bytes)
+
+    assert document.status == "ready"
+    assert document.page_count == 3
+
+    _, rows = client.fetch(
+        "SELECT page_number FROM public.chunks WHERE source_type='document' AND source_id=%s ORDER BY position",
+        [document.id],
+    )
+    assert [row[0] for row in rows] == [1, 3]
+
+
+def test_ingest_pdf_marks_failed_when_no_extractable_text():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    # a page with no insert_text call has no extractable text at all (mirroring
+    # a scanned/image-only PDF) -- must be "failed", not a silent "ready" with
+    # 0 chunks that would never be findable by search.
+    doc = pymupdf.open()
+    doc.new_page()
+    pdf_bytes = doc.tobytes()
+
+    document = DocumentService().ingest_pdf(client, user_id, "blank.pdf", pdf_bytes)
+
+    assert document.status == "failed"
+
+    fetched_doc = DocumentRepository().get_by_id(client, document.id)
+    assert fetched_doc.status == "failed"
+
+
+def test_ingest_pdf_cleanup_removes_chroma_vectors_on_embedding_failure():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    pdf_bytes = _make_pdf_bytes(["The mitochondria is the powerhouse of the cell.", "Photosynthesis converts light to energy."])
+
+    original_add = VectorStore.add
+
+    def add_then_fail(self, ids, documents, metadatas=None):
+        # simulate VectorStore.add partially succeeding (vectors really get
+        # written to Chroma) before a later failure is raised.
+        original_add(self, ids, documents, metadatas)
+        raise RuntimeError("embedding backend unavailable after partial add")
+
+    with patch("app.documents.service.VectorStore.add", add_then_fail):
+        document = DocumentService().ingest_pdf(client, user_id, "biology.pdf", pdf_bytes)
+
+    assert document.status == "failed"
+
+    _, rows = client.fetch(
+        "SELECT id FROM public.chunks WHERE source_type='document' AND source_id=%s",
+        [document.id],
+    )
+    assert rows == []
+
+    # the vectors that the partially-successful add() wrote to Chroma must also
+    # be gone -- not just the Postgres chunk rows.
+    hits = VectorStore(source_id=f"document_{document.id}").query(query_text="mitochondria", n_results=5)
+    assert hits == []
 
 
 def test_ingest_pdf_marks_failed_and_cleans_up_chunks_when_embedding_fails():

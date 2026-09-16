@@ -20,6 +20,24 @@ def _cleanup_users_table():
     yield
     from core.db import get_db_client
     client = get_db_client()
-    cols, rows = client.fetch("SELECT to_regclass('public.users')", ())
-    if rows and rows[0][0] is not None:
-        client.execute("TRUNCATE TABLE public.users")
+
+    # Truncate every table Phase 2a introduced, in addition to users, so
+    # tests don't leave orphaned rows behind across runs. CASCADE handles
+    # the FK order (document_tags/page_summaries -> documents/tags) without
+    # having to hand-sequence individual statements.
+    tables = [
+        "public.chunks",
+        "public.page_summaries",
+        "public.document_tags",
+        "public.documents",
+        "public.tags",
+        "public.videos",
+        "public.users",
+    ]
+    existing = []
+    for table in tables:
+        cols, rows = client.fetch("SELECT to_regclass(%s)", (table,))
+        if rows and rows[0][0] is not None:
+            existing.append(table)
+    if existing:
+        client.execute(f"TRUNCATE TABLE {', '.join(existing)} CASCADE")

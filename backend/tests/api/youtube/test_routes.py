@@ -39,6 +39,21 @@ def test_submit_list_and_get_video():
     assert get_response.status_code == 200
 
 
+def test_submit_with_malformed_url_returns_failed_status_and_message():
+    headers = _auth_header()
+
+    response = client.post(
+        "/api/v1/youtube", headers=headers, json={"url": "https://example.com/not-a-video"}
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["data"]["status"] == "failed"
+    # the envelope message must not contradict the failed outcome with a
+    # generic success message.
+    assert body["message"] == "Video submitted, but processing failed."
+
+
 def test_get_nonexistent_video_returns_404():
     headers = _auth_header()
     response = client.get("/api/v1/youtube/not-a-real-id", headers=headers)

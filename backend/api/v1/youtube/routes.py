@@ -30,7 +30,8 @@ def _to_response(video) -> VideoResponse:
 )
 def submit(payload: SubmitVideoRequest, client: DBClient, user_id: CurrentUserId):
     video = _service.ingest_url(client, user_id, payload.url)
-    return created(_to_response(video), message="Video submitted.")
+    message = "Video submitted, but processing failed." if video.status == "failed" else "Video submitted."
+    return created(_to_response(video), message=message)
 
 
 @router.get(

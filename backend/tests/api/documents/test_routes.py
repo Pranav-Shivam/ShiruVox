@@ -48,6 +48,20 @@ def test_upload_list_and_get_document():
     assert get_response.json()["data"]["id"] == doc_id
 
 
+def test_upload_with_unparseable_pdf_returns_failed_status_and_message():
+    headers = _auth_header()
+    files = {"file": ("corrupt.pdf", io.BytesIO(b"not a real pdf"), "application/pdf")}
+
+    response = client.post("/api/v1/documents/upload", headers=headers, files=files)
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["data"]["status"] == "failed"
+    # the envelope message must not contradict the failed outcome with a
+    # generic success message.
+    assert body["message"] == "Document uploaded, but processing failed."
+
+
 def test_get_nonexistent_document_returns_404():
     headers = _auth_header()
     response = client.get("/api/v1/documents/not-a-real-id", headers=headers)
