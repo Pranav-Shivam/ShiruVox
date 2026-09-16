@@ -20,4 +20,6 @@ def _cleanup_users_table():
     yield
     from core.db import get_db_client
     client = get_db_client()
-    client.execute("TRUNCATE TABLE public.users")
+    cols, rows = client.fetch("SELECT to_regclass('public.users')", ())
+    if rows and rows[0][0] is not None:
+        client.execute("TRUNCATE TABLE public.users")
