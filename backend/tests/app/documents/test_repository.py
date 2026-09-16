@@ -1,0 +1,63 @@
+import uuid
+
+from app.documents.repository import DocumentRepository, TagRepository
+from app.documents.schema import DocumentSchema
+from core.db import get_db_client
+from migrations.apply import apply_all
+
+
+def test_insert_and_get_document():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    doc = DocumentSchema(id=uuid.uuid4().hex[:32], user_id=user_id, title="Bio 101", filename="bio101.pdf")
+
+    inserted = DocumentRepository().insert(client, doc)
+    fetched = DocumentRepository().get_by_id(client, inserted.id)
+
+    assert fetched.title == "Bio 101"
+    assert fetched.status == "pending"
+
+
+def test_update_status_and_page_count():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    doc = DocumentSchema(id=uuid.uuid4().hex[:32], user_id=user_id, title="Bio 101", filename="bio101.pdf")
+    DocumentRepository().insert(client, doc)
+
+    DocumentRepository().update_status(client, doc.id, "ready", page_count=12)
+    fetched = DocumentRepository().get_by_id(client, doc.id)
+
+    assert fetched.status == "ready"
+    assert fetched.page_count == 12
+
+
+def test_list_by_user_excludes_other_users():
+    apply_all()
+    client = get_db_client()
+    user_a = uuid.uuid4().hex[:32]
+    user_b = uuid.uuid4().hex[:32]
+    DocumentRepository().insert(client, DocumentSchema(id=uuid.uuid4().hex[:32], user_id=user_a, title="A", filename="a.pdf"))
+    DocumentRepository().insert(client, DocumentSchema(id=uuid.uuid4().hex[:32], user_id=user_b, title="B", filename="b.pdf"))
+
+    results = DocumentRepository().list_by_user(client, user_a)
+
+    assert len(results) == 1
+    assert results[0].title == "A"
+
+
+def test_tag_get_or_create_and_assign():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    doc = DocumentSchema(id=uuid.uuid4().hex[:32], user_id=user_id, title="Bio 101", filename="bio101.pdf")
+    DocumentRepository().insert(client, doc)
+
+    tag = TagRepository().get_or_create(client, user_id, "biology")
+    same_tag = TagRepository().get_or_create(client, user_id, "biology")
+    TagRepository().assign(client, doc.id, tag.id)
+
+    assert tag.id == same_tag.id
+    tags = TagRepository().list_for_document(client, doc.id)
+    assert [t.name for t in tags] == ["biology"]
