@@ -18,6 +18,10 @@ def _dict_to_document(r: dict) -> DocumentSchema:
     )
 
 
+def _dict_to_tag(r: dict) -> TagSchema:
+    return TagSchema(id=r["id"], user_id=r["user_id"], name=r["name"])
+
+
 class DocumentRepository:
     def insert(self, client, doc: DocumentSchema) -> DocumentSchema:
         client.execute(
@@ -48,17 +52,19 @@ class DocumentRepository:
 
 class TagRepository:
     def get_or_create(self, client, user_id: str, name: str) -> TagSchema:
+        tag_id = generate_id()
+        client.execute(
+            f"INSERT INTO {TAGS_TABLE} (id, user_id, name) VALUES (%s, %s, %s) "
+            f"ON CONFLICT (user_id, name) DO UPDATE SET name = EXCLUDED.name",
+            [tag_id, user_id, name],
+        )
         cols, rows = client.fetch(
             f"SELECT * FROM {TAGS_TABLE} WHERE user_id = %s AND name = %s AND deleted_at IS NULL",
             [user_id, name],
         )
-        if rows:
-            row = dict(zip(cols, rows[0]))
-            return TagSchema(id=row["id"], user_id=row["user_id"], name=row["name"])
-
-        tag_id = generate_id()
-        client.execute(f"INSERT INTO {TAGS_TABLE} (id, user_id, name) VALUES (%s, %s, %s)", [tag_id, user_id, name])
-        return TagSchema(id=tag_id, user_id=user_id, name=name)
+        if not rows:
+            return None
+        return _dict_to_tag(_row_to_dict(cols, rows[0]))
 
     def assign(self, client, document_id: str, tag_id: str) -> None:
         client.execute(
