@@ -1,3 +1,4 @@
+import re
 from typing import Optional
 
 from app.llm.base import ChatMessage
@@ -15,12 +16,14 @@ _PROMPT = (
     "Page text:\n{page_text}"
 )
 
+_KEY_TERMS_MARKER = re.compile(r"KEY_TERMS:", re.IGNORECASE)
+
 
 def _parse_completion(text: str) -> tuple[str, str]:
-    marker = "KEY_TERMS:"
-    if marker not in text:
+    match = _KEY_TERMS_MARKER.search(text)
+    if match is None:
         return text.replace("EXPLANATION:", "").strip(), ""
-    explanation_part, key_terms_part = text.split(marker, 1)
+    explanation_part, key_terms_part = text[: match.start()], text[match.end():]
     return explanation_part.replace("EXPLANATION:", "").strip(), key_terms_part.strip()
 
 
