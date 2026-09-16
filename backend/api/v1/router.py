@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from api.v1.auth.routes import router as auth_router
+from api.v1.chat.routes import router as chat_router
 from api.v1.documents.routes import router as documents_router
 from api.v1.health.routes import router as health_router
 from api.v1.retrieval.routes import router as retrieval_router
@@ -14,3 +15,4 @@ api_router.include_router(retrieval_router, prefix="/retrieval")
 api_router.include_router(documents_router, prefix="/documents")
 api_router.include_router(youtube_router, prefix="/youtube")
 api_router.include_router(study_router, prefix="/study")
+api_router.include_router(chat_router, prefix="/chat")
