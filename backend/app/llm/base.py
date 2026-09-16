@@ -3,6 +3,10 @@ from dataclasses import dataclass
 from typing import Optional
 
 
+class LLMError(Exception):
+    """Raised for any LLM provider failure — missing config, SDK error, or empty completion."""
+
+
 @dataclass
 class ChatMessage:
     role: str
@@ -14,6 +18,12 @@ class CompletionResult:
     text: str
     provider: str
     model: str
+
+
+def _ensure_text(text: Optional[str]) -> str:
+    if not text:
+        raise LLMError("LLM provider returned an empty completion.")
+    return text
 
 
 class LLMProvider(ABC):

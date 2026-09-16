@@ -1,8 +1,9 @@
 from typing import Optional
 
 from google import genai
+from google.genai import errors as genai_errors
 
-from app.llm.base import ChatMessage, CompletionResult, LLMProvider
+from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_text
 
 
 class GeminiProvider(LLMProvider):
@@ -15,5 +16,9 @@ class GeminiProvider(LLMProvider):
     def complete(self, messages: list[ChatMessage], model: Optional[str] = None) -> CompletionResult:
         chosen_model = model or self.default_model
         prompt = "\n\n".join(f"{m.role}: {m.content}" for m in messages)
-        response = self._client.models.generate_content(model=chosen_model, contents=prompt)
-        return CompletionResult(text=response.text, provider=self.name, model=chosen_model)
+        try:
+            response = self._client.models.generate_content(model=chosen_model, contents=prompt)
+        except genai_errors.APIError as exc:
+            raise LLMError(f"Gemini request failed: {exc}") from exc
+        text = _ensure_text(response.text)
+        return CompletionResult(text=text, provider=self.name, model=chosen_model)

@@ -1,13 +1,9 @@
-import hashlib
-import uuid
-
 import bcrypt
 
 from app.auth.constant import ALLOWED_SORT_COLUMNS, DEFAULT_SORT_COLUMN
+from core.utils.id import generate_id
 
-
-def generate_id() -> str:
-    return hashlib.sha256(uuid.uuid4().bytes).hexdigest()[:32]
+__all__ = ["generate_id", "safe_sort_column", "hash_password", "verify_password"]
 
 
 def safe_sort_column(sort_by: str) -> str:

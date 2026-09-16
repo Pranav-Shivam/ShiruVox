@@ -1,8 +1,9 @@
 from typing import Optional
 
+import ollama
 from ollama import Client
 
-from app.llm.base import ChatMessage, CompletionResult, LLMProvider
+from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_text
 
 
 class OllamaProvider(LLMProvider):
@@ -14,8 +15,12 @@ class OllamaProvider(LLMProvider):
 
     def complete(self, messages: list[ChatMessage], model: Optional[str] = None) -> CompletionResult:
         chosen_model = model or self.default_model
-        response = self._client.chat(
-            model=chosen_model,
-            messages=[{"role": m.role, "content": m.content} for m in messages],
-        )
-        return CompletionResult(text=response.message.content, provider=self.name, model=chosen_model)
+        try:
+            response = self._client.chat(
+                model=chosen_model,
+                messages=[{"role": m.role, "content": m.content} for m in messages],
+            )
+        except ollama.ResponseError as exc:
+            raise LLMError(f"Ollama request failed: {exc}") from exc
+        text = _ensure_text(response.message.content)
+        return CompletionResult(text=text, provider=self.name, model=chosen_model)

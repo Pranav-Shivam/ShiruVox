@@ -1,8 +1,9 @@
 from typing import Optional
 
+import anthropic
 from anthropic import Anthropic
 
-from app.llm.base import ChatMessage, CompletionResult, LLMProvider
+from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_text
 
 
 class AnthropicProvider(LLMProvider):
@@ -19,5 +20,11 @@ class AnthropicProvider(LLMProvider):
         kwargs = {"model": chosen_model, "max_tokens": 1024, "messages": turns}
         if system_parts:
             kwargs["system"] = "\n".join(system_parts)
-        response = self._client.messages.create(**kwargs)
-        return CompletionResult(text=response.content[0].text, provider=self.name, model=chosen_model)
+        try:
+            response = self._client.messages.create(**kwargs)
+        except anthropic.AnthropicError as exc:
+            raise LLMError(f"Anthropic request failed: {exc}") from exc
+        if not response.content:
+            raise LLMError("Anthropic returned an empty completion.")
+        text = _ensure_text(response.content[0].text)
+        return CompletionResult(text=text, provider=self.name, model=chosen_model)
