@@ -16,6 +16,7 @@ dependencies = [
     "google-genai>=1.0",
     "ollama>=0.4",
     "chromadb>=0.5",
+    "bcrypt>=4.2",
 ]
 
 [project.optional-dependencies]
