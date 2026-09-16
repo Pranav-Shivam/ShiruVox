@@ -1,0 +1,57 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from api.v1.youtube.request import SubmitVideoRequest
+from api.v1.youtube.response import VideoResponse
+from app.youtube.repository import VideoRepository
+from app.youtube.service import YouTubeService
+from core.db import get_db_client
+from core.security import get_current_user_id
+from core.utils.api_status_mapping import ApiResponse, created, not_found, ok
+
+router = APIRouter(tags=["YouTube"])
+_service = YouTubeService()
+_videos = VideoRepository()
+DBClient = Annotated[object, Depends(get_db_client)]
+CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+
+
+def _to_response(video) -> VideoResponse:
+    return VideoResponse(id=video.id, url=video.url, video_id=video.video_id, title=video.title, status=video.status)
+
+
+@router.post(
+    "",
+    response_model=ApiResponse[VideoResponse],
+    status_code=201,
+    summary="Submit a YouTube URL",
+    description="Fetches the video's transcript, chunks it into time windows, and embeds it for retrieval.",
+)
+def submit(payload: SubmitVideoRequest, client: DBClient, user_id: CurrentUserId):
+    video = _service.ingest_url(client, user_id, payload.url)
+    return created(_to_response(video), message="Video submitted.")
+
+
+@router.get(
+    "",
+    response_model=ApiResponse[list[VideoResponse]],
+    summary="List my videos",
+    description="Returns all videos submitted by the current user.",
+)
+def list_videos(client: DBClient, user_id: CurrentUserId):
+    videos = _videos.list_by_user(client, user_id)
+    return ok([_to_response(v) for v in videos], message="Videos retrieved.")
+
+
+@router.get(
+    "/{video_row_id}",
+    response_model=ApiResponse[VideoResponse],
+    summary="Get a video",
+    description="Returns a single submitted video by id.",
+)
+def get_video(video_row_id: str, client: DBClient, user_id: CurrentUserId):
+    video = _videos.get_by_id(client, video_row_id)
+    if video is None or video.user_id != user_id:
+        raise not_found("Video not found.")
+    return ok(_to_response(video), message="Video retrieved.")
