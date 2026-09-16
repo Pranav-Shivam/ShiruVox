@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from api.v1.auth.routes import router as auth_router
+from api.v1.documents.routes import router as documents_router
 from api.v1.health.routes import router as health_router
 from api.v1.retrieval.routes import router as retrieval_router
 
@@ -8,3 +9,4 @@ api_router = APIRouter()
 api_router.include_router(health_router, prefix="/health")
 api_router.include_router(auth_router, prefix="/auth")
 api_router.include_router(retrieval_router, prefix="/retrieval")
+api_router.include_router(documents_router, prefix="/documents")

@@ -1,0 +1,75 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, UploadFile
+
+from api.v1.documents.request import AssignTagRequest
+from api.v1.documents.response import DocumentResponse, DocumentTagsResponse
+from app.documents.repository import DocumentRepository, TagRepository
+from app.documents.service import DocumentService
+from core.db import get_db_client
+from core.security import get_current_user_id
+from core.utils.api_status_mapping import ApiResponse, created, not_found, ok
+
+router = APIRouter(tags=["Documents"])
+_service = DocumentService()
+_documents = DocumentRepository()
+_tags = TagRepository()
+DBClient = Annotated[object, Depends(get_db_client)]
+CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+
+
+def _to_response(doc) -> DocumentResponse:
+    return DocumentResponse(id=doc.id, title=doc.title, filename=doc.filename, page_count=doc.page_count, status=doc.status)
+
+
+@router.post(
+    "/upload",
+    response_model=ApiResponse[DocumentResponse],
+    status_code=201,
+    summary="Upload a PDF",
+    description="Uploads a PDF, extracts text page by page, chunks and embeds it for retrieval.",
+)
+def upload(file: UploadFile, client: DBClient, user_id: CurrentUserId):
+    pdf_bytes = file.file.read()
+    document = _service.ingest_pdf(client, user_id, file.filename, pdf_bytes)
+    return created(_to_response(document), message="Document uploaded.")
+
+
+@router.get(
+    "",
+    response_model=ApiResponse[list[DocumentResponse]],
+    summary="List my documents",
+    description="Returns all documents owned by the current user.",
+)
+def list_documents(client: DBClient, user_id: CurrentUserId):
+    docs = _documents.list_by_user(client, user_id)
+    return ok([_to_response(d) for d in docs], message="Documents retrieved.")
+
+
+@router.get(
+    "/{document_id}",
+    response_model=ApiResponse[DocumentResponse],
+    summary="Get a document",
+    description="Returns a single document by id.",
+)
+def get_document(document_id: str, client: DBClient, user_id: CurrentUserId):
+    doc = _documents.get_by_id(client, document_id)
+    if doc is None:
+        raise not_found("Document not found.")
+    return ok(_to_response(doc), message="Document retrieved.")
+
+
+@router.post(
+    "/{document_id}/tags",
+    response_model=ApiResponse[DocumentTagsResponse],
+    summary="Assign a tag to a document",
+    description="Creates the tag if it doesn't exist for this user, then assigns it to the document.",
+)
+def assign_tag(document_id: str, payload: AssignTagRequest, client: DBClient, user_id: CurrentUserId):
+    doc = _documents.get_by_id(client, document_id)
+    if doc is None:
+        raise not_found("Document not found.")
+    tag = _tags.get_or_create(client, user_id, payload.name)
+    _tags.assign(client, document_id, tag.id)
+    tags = _tags.list_for_document(client, document_id)
+    return ok(DocumentTagsResponse(document_id=document_id, tags=[t.name for t in tags]), message="Tag assigned.")
