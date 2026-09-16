@@ -2,7 +2,7 @@ import pytest
 
 from app.llm.base import ChatMessage, LLMError
 from app.llm.ollama_provider import OllamaProvider
-from app.llm.registry import get_provider
+from app.llm.registry import get_provider, reset_registry
 from core.config import get_settings
 
 
@@ -48,3 +48,26 @@ def test_ensure_text_rejects_none_and_empty():
     with pytest.raises(LLMError):
         _ensure_text("")
     assert _ensure_text("hello") == "hello"
+
+
+def test_registry_cache_invalidates_when_reset(monkeypatch):
+    """Regression test: cached providers must not leak stale monkeypatched
+    settings across test boundaries. After reset_registry() is called,
+    get_provider() should return a fresh instance from the new settings."""
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-fake-old")
+    get_settings.cache_clear()
+    first = get_provider("openai")
+
+    # Reset the cache and clear settings
+    reset_registry()
+    get_settings.cache_clear()
+
+    # Monkeypatch a new key
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-fake-new")
+    get_settings.cache_clear()
+    second = get_provider("openai")
+
+    # Should be different instances (cache was cleared)
+    assert first is not second
+    # The new instance should be built with the new key
+    assert second._client.api_key == "sk-fake-new"

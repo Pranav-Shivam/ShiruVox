@@ -32,3 +32,10 @@ def get_provider(name: str) -> LLMProvider:
 
     _instances[name] = provider
     return provider
+
+
+def reset_registry() -> None:
+    """Clear all cached provider instances. Used for testing to prevent
+    stale monkeypatched settings from leaking across test boundaries."""
+    global _instances
+    _instances.clear()
