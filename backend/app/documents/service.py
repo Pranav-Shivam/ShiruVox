@@ -24,26 +24,40 @@ class DocumentService:
             self._documents.update_status(client, document.id, "failed")
             return self._documents.get_by_id(client, document.id)
 
-        chunks = []
-        chunk_ids, chunk_texts, chunk_metadatas = [], [], []
-        for position, (page_number, text) in enumerate(pages):
-            chunk = ChunkSchema(
-                id=generate_id(), source_type="document", source_id=document.id,
-                position=position, page_number=page_number, text=text,
-            )
-            chunks.append(chunk)
-            chunk_ids.append(chunk.id)
-            chunk_texts.append(text)
-            chunk_metadatas.append({"page_number": page_number})
+        try:
+            chunks = []
+            chunk_ids, chunk_texts, chunk_metadatas = [], [], []
+            for position, (page_number, text) in enumerate(pages):
+                chunk = ChunkSchema(
+                    id=generate_id(), source_type="document", source_id=document.id,
+                    position=position, page_number=page_number, text=text,
+                )
+                chunks.append(chunk)
+                chunk_ids.append(chunk.id)
+                chunk_texts.append(text)
+                chunk_metadatas.append({"page_number": page_number})
 
-        if chunks:
-            self._chunks.insert_many(client, chunks)
-            VectorStore(source_id=f"document_{document.id}").add(
-                ids=chunk_ids, documents=chunk_texts, metadatas=chunk_metadatas
-            )
+            if chunks:
+                self._chunks.insert_many(client, chunks)
+                VectorStore(source_id=f"document_{document.id}").add(
+                    ids=chunk_ids, documents=chunk_texts, metadatas=chunk_metadatas
+                )
+        except Exception:
+            self._cleanup_orphaned_chunks(client, document.id)
+            self._documents.update_status(client, document.id, "failed")
+            return self._documents.get_by_id(client, document.id)
 
         self._documents.update_status(client, document.id, "ready", page_count=len(pages))
         return self._documents.get_by_id(client, document.id)
+
+    def _cleanup_orphaned_chunks(self, client, document_id: str) -> None:
+        try:
+            client.execute(
+                "DELETE FROM public.chunks WHERE source_type='document' AND source_id=%s",
+                [document_id],
+            )
+        except Exception:
+            pass
 
     def _extract_pages(self, pdf_bytes: bytes) -> list[tuple[int, str]]:
         pages = []
