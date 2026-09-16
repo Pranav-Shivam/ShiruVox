@@ -1,0 +1,77 @@
+from typing import Iterator, Optional
+
+from app.chat.persona import PERSONAS
+from app.chat.repository import ConversationRepository, MessageRepository
+from app.chat.schema import MessageSchema
+from app.llm.base import ChatMessage, LLMError
+from app.llm.registry import get_provider
+from app.retrieval.service import RetrievalService
+from core.utils.id import generate_id
+
+HISTORY_LIMIT = 10
+
+
+class ChatService:
+    def __init__(self) -> None:
+        self._conversations = ConversationRepository()
+        self._messages = MessageRepository()
+        self._retrieval = RetrievalService()
+
+    def send_message(
+        self,
+        client,
+        user_id: str,
+        source_type: str,
+        source_id: str,
+        content: str,
+        persona_id: Optional[str] = None,
+        page_number: Optional[int] = None,
+        page_window: Optional[int] = None,
+        provider_name: str = "ollama",
+    ) -> Iterator[str]:
+        conversation = self._conversations.get_or_create(client, user_id, source_type, source_id)
+        self._messages.insert(
+            client, MessageSchema(id=generate_id(), conversation_id=conversation.id, role="user", content=content)
+        )
+
+        hits = self._retrieval.hybrid_search(
+            client, source_type, source_id, content, page_number=page_number, page_window=page_window,
+        )
+        context_text = "\n\n".join(h.text for h in hits)
+        citations = [{"chunk_id": h.chunk_id, "page_number": h.page_number, "timestamp_seconds": h.timestamp_seconds}
+                     for h in hits]
+
+        # NOTE: list_by_conversation returns the OLDEST page first (ORDER BY created_at ASC).
+        # Fetch everything and take the last HISTORY_LIMIT in Python — page=1,page_size=HISTORY_LIMIT
+        # would silently drop the just-inserted current message once a conversation exceeds
+        # HISTORY_LIMIT messages, which would break correctness (the LLM would never see the
+        # actual current question). This has no dedicated test in this task's brief; do not
+        # "simplify" it back to a single paginated call.
+        history_items, _ = self._messages.list_by_conversation(client, conversation.id, page=1, page_size=10_000)
+        history = [ChatMessage(role=m.role, content=m.content) for m in history_items[-HISTORY_LIMIT:]]
+
+        persona = PERSONAS.get(persona_id) if persona_id else None
+        system_prompt = persona.system_prompt if persona else "You are a helpful tutor answering questions about the provided material."
+        messages = [
+            ChatMessage(role="system", content=f"{system_prompt}\n\nRelevant context:\n{context_text}"),
+            *history,
+        ]
+
+        provider = get_provider(provider_name)
+        accumulated = []
+        try:
+            for text_chunk in provider.stream(messages):
+                accumulated.append(text_chunk)
+                yield text_chunk
+            self._messages.insert(
+                client, MessageSchema(id=generate_id(), conversation_id=conversation.id, role="assistant",
+                                       persona_id=persona_id, content="".join(accumulated), citations=citations,
+                                       status="ok")
+            )
+        except LLMError:
+            self._messages.insert(
+                client, MessageSchema(id=generate_id(), conversation_id=conversation.id, role="assistant",
+                                       persona_id=persona_id, content="".join(accumulated), citations=citations,
+                                       status="failed")
+            )
+            raise
