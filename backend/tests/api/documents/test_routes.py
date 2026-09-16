@@ -63,3 +63,16 @@ def test_assign_tag_to_document():
 
     assert response.status_code == 200
     assert "geography" in response.json()["data"]["tags"]
+
+
+def test_cannot_get_or_tag_another_users_document():
+    headers_a = _auth_header()
+    headers_b = _auth_header()
+    files = {"file": ("everest.pdf", io.BytesIO(_make_pdf_bytes()), "application/pdf")}
+    doc_id = client.post("/api/v1/documents/upload", headers=headers_a, files=files).json()["data"]["id"]
+
+    get_response = client.get(f"/api/v1/documents/{doc_id}", headers=headers_b)
+    assert get_response.status_code == 404
+
+    tag_response = client.post(f"/api/v1/documents/{doc_id}/tags", headers=headers_b, json={"name": "geography"})
+    assert tag_response.status_code == 404

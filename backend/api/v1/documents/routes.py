@@ -54,7 +54,7 @@ def list_documents(client: DBClient, user_id: CurrentUserId):
 )
 def get_document(document_id: str, client: DBClient, user_id: CurrentUserId):
     doc = _documents.get_by_id(client, document_id)
-    if doc is None:
+    if doc is None or doc.user_id != user_id:
         raise not_found("Document not found.")
     return ok(_to_response(doc), message="Document retrieved.")
 
@@ -67,7 +67,7 @@ def get_document(document_id: str, client: DBClient, user_id: CurrentUserId):
 )
 def assign_tag(document_id: str, payload: AssignTagRequest, client: DBClient, user_id: CurrentUserId):
     doc = _documents.get_by_id(client, document_id)
-    if doc is None:
+    if doc is None or doc.user_id != user_id:
         raise not_found("Document not found.")
     tag = _tags.get_or_create(client, user_id, payload.name)
     _tags.assign(client, document_id, tag.id)
