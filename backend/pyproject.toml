@@ -20,6 +20,7 @@ dependencies = [
     "email-validator>=2.0",
     "pymupdf>=1.24",
     "python-multipart>=0.0.12",
+    "youtube-transcript-api>=1.0",
 ]
 
 [project.optional-dependencies]
