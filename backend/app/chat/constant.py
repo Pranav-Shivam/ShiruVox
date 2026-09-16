@@ -1,0 +1,5 @@
+SCHEMA_NAME = "public"
+CONVERSATIONS_TABLE = f"{SCHEMA_NAME}.conversations"
+MESSAGES_TABLE = f"{SCHEMA_NAME}.messages"
+
+DEFAULT_PAGE_SIZE = 50
