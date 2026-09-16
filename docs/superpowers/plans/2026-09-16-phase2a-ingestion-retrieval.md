@@ -2041,6 +2041,19 @@ def test_get_nonexistent_video_returns_404():
     headers = _auth_header()
     response = client.get("/api/v1/youtube/not-a-real-id", headers=headers)
     assert response.status_code == 404
+
+
+def test_cannot_get_another_users_video():
+    headers_a = _auth_header()
+    headers_b = _auth_header()
+    submit_response = client.post(
+        "/api/v1/youtube", headers=headers_a, json={"url": "https://www.youtube.com/watch?v=jNQXAC9IVRw"}
+    )
+    video_id = submit_response.json()["data"]["id"]
+
+    response = client.get(f"/api/v1/youtube/{video_id}", headers=headers_b)
+
+    assert response.status_code == 404
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -2134,7 +2147,7 @@ def list_videos(client: DBClient, user_id: CurrentUserId):
 )
 def get_video(video_row_id: str, client: DBClient, user_id: CurrentUserId):
     video = _videos.get_by_id(client, video_row_id)
-    if video is None:
+    if video is None or video.user_id != user_id:
         raise not_found("Video not found.")
     return ok(_to_response(video), message="Video retrieved.")
 ```
@@ -2160,7 +2173,7 @@ api_router.include_router(youtube_router, prefix="/youtube")
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `pytest tests/api/youtube/test_routes.py -v`
-Expected: 2 passed. Requires network access to youtube.com for the real transcript fetch.
+Expected: 3 passed. Requires network access to youtube.com for the real transcript fetch.
 
 - [ ] **Step 5: Run the full backend suite**
 
@@ -2436,7 +2449,7 @@ git commit -m "feat(backend): add page_summaries table and StudyService (cached 
 - Test: `backend/tests/api/study/__init__.py` (empty), `test_routes.py`
 
 **Interfaces:**
-- Consumes: `StudyService.get_or_generate` (Task 11), `get_current_user_id` (Phase 1).
+- Consumes: `StudyService.get_or_generate` (Task 11), `get_current_user_id` (Phase 1), `DocumentRepository.get_by_id` (Task 5, for the ownership check — see the route's `doc.user_id != user_id` guard, added proactively after Task 7 shipped an IDOR on the equivalent documents-by-id route).
 - Produces: `GET /api/v1/study/{document_id}/pages/{page_number}`.
 
 - [ ] **Step 1: Write the failing test**
@@ -2497,6 +2510,17 @@ def test_get_page_summary_for_missing_page_returns_404():
     response = client.get(f"/api/v1/study/{doc_id}/pages/999", headers=headers)
 
     assert response.status_code == 404
+
+
+def test_cannot_get_page_summary_for_another_users_document():
+    headers_a = _auth_header()
+    headers_b = _auth_header()
+    files = {"file": ("bio.pdf", io.BytesIO(_make_pdf_bytes()), "application/pdf")}
+    doc_id = client.post("/api/v1/documents/upload", headers=headers_a, files=files).json()["data"]["id"]
+
+    response = client.get(f"/api/v1/study/{doc_id}/pages/1", headers=headers_b)
+
+    assert response.status_code == 404
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -2527,6 +2551,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from api.v1.study.response import PageSummaryResponse
+from app.documents.repository import DocumentRepository
 from app.study.service import StudyService
 from core.db import get_db_client
 from core.security import get_current_user_id
@@ -2534,6 +2559,7 @@ from core.utils.api_status_mapping import ApiResponse, not_found, ok
 
 router = APIRouter(tags=["Study"])
 _service = StudyService()
+_documents = DocumentRepository()
 DBClient = Annotated[object, Depends(get_db_client)]
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
 
@@ -2545,6 +2571,9 @@ CurrentUserId = Annotated[str, Depends(get_current_user_id)]
     description="Returns the cached explanation/key-terms for a document page, generating and caching it on first request.",
 )
 def get_page_summary(document_id: str, page_number: int, client: DBClient, user_id: CurrentUserId):
+    doc = _documents.get_by_id(client, document_id)
+    if doc is None or doc.user_id != user_id:
+        raise not_found("Page not found for this document.")
     summary = _service.get_or_generate(client, document_id, page_number)
     if summary is None:
         raise not_found("Page not found for this document.")
@@ -2578,7 +2607,7 @@ api_router.include_router(study_router, prefix="/study")
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `pytest tests/api/study/test_routes.py -v`
-Expected: 2 passed.
+Expected: 3 passed.
 
 - [ ] **Step 5: Run the full backend suite**
 
