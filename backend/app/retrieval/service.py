@@ -1,0 +1,77 @@
+from dataclasses import dataclass
+from typing import Optional
+
+from app.llm.base import ChatMessage
+from app.llm.registry import get_provider
+from app.retrieval.repository import ChunkRepository
+from app.vectorstore.store import VectorStore
+
+RRF_K = 60
+
+
+def _rrf_merge(*ranked_id_lists: list[str]) -> list[str]:
+    scores: dict[str, float] = {}
+    for ranked_ids in ranked_id_lists:
+        for rank, chunk_id in enumerate(ranked_ids, start=1):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + rank)
+    return sorted(scores, key=lambda cid: scores[cid], reverse=True)
+
+
+@dataclass
+class RetrievalHit:
+    chunk_id: str
+    text: str
+    page_number: Optional[int]
+    timestamp_seconds: Optional[float]
+
+
+class RetrievalService:
+    def __init__(self) -> None:
+        self._repo = ChunkRepository()
+
+    def hybrid_search(
+        self,
+        client,
+        source_type: str,
+        source_id: str,
+        query: str,
+        n_results: int = 5,
+        page_number: Optional[int] = None,
+        page_window: Optional[int] = None,
+        provider_name: str = "ollama",
+    ) -> list["RetrievalHit"]:
+        hyde_provider = get_provider(provider_name)
+        hyde_answer = hyde_provider.complete(
+            [ChatMessage(role="user", content=f"Write a short hypothetical answer to this question: {query}")]
+        ).text
+
+        vector_store = VectorStore(source_id=f"{source_type}_{source_id}")
+        overfetch = max(n_results * 4, 10)
+        vector_hits = vector_store.query(query_text=hyde_answer, n_results=overfetch)
+        if page_number is not None:
+            lo = page_number - (page_window or 0)
+            hi = page_number + (page_window or 0)
+            vector_hits = [
+                h for h in vector_hits
+                if h.get("metadata") and h["metadata"].get("page_number") is not None
+                and lo <= h["metadata"]["page_number"] <= hi
+            ]
+        vector_ids = [h["id"] for h in vector_hits][: n_results * 2]
+
+        keyword_ids = self._repo.keyword_search(
+            client, source_type, source_id, query, limit=n_results * 2,
+            page_number=page_number, page_window=page_window,
+        )
+
+        merged_ids = _rrf_merge(vector_ids, keyword_ids)[:n_results]
+        chunks = self._repo.get_by_ids(client, merged_ids)
+        chunks_by_id = {c.id: c for c in chunks}
+        return [
+            RetrievalHit(
+                chunk_id=cid,
+                text=chunks_by_id[cid].text,
+                page_number=chunks_by_id[cid].page_number,
+                timestamp_seconds=chunks_by_id[cid].timestamp_seconds,
+            )
+            for cid in merged_ids if cid in chunks_by_id
+        ]
