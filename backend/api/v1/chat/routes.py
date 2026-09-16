@@ -1,7 +1,7 @@
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from fastapi.responses import StreamingResponse
 
 from api.v1.chat.request import DualLearnerRequest, SendMessageRequest
@@ -108,3 +108,22 @@ def get_messages(conversation_id: str, client: DBClient, user_id: CurrentUserId,
         total=total, page=page, page_size=page_size,
     )
     return ok(response, message="Messages retrieved.")
+
+
+@router.get(
+    "/conversations/{conversation_id}/export",
+    summary="Export a conversation as Markdown",
+    description="Returns the full conversation history as a downloadable Markdown document.",
+)
+def export_conversation(conversation_id: str, client: DBClient, user_id: CurrentUserId):
+    conversation = _conversations.get_by_id(client, conversation_id)
+    if conversation is None or conversation.user_id != user_id:
+        raise not_found("Conversation not found.")
+
+    items, _ = _messages.list_by_conversation(client, conversation_id, page=1, page_size=10_000)
+    lines = [f"# Conversation — {conversation.source_type} {conversation.source_id}\n"]
+    for m in items:
+        speaker = f"**{m.persona_id.title()}:**" if m.persona_id else ("**User:**" if m.role == "user" else "**Assistant:**")
+        lines.append(f"{speaker}\n\n{m.content}\n")
+    markdown = "\n".join(lines)
+    return Response(content=markdown, media_type="text/markdown")
