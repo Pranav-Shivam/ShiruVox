@@ -75,3 +75,65 @@ class ChatService:
                                        status="failed")
             )
             raise
+
+    def _build_context_and_history(self, client, source_type, source_id, query, page_number, page_window):
+        hits = self._retrieval.hybrid_search(
+            client, source_type, source_id, query, page_number=page_number, page_window=page_window,
+        )
+        context_text = "\n\n".join(h.text for h in hits)
+        citations = [{"chunk_id": h.chunk_id, "page_number": h.page_number, "timestamp_seconds": h.timestamp_seconds}
+                     for h in hits]
+        return context_text, citations
+
+    def dual_learner_turn(
+        self,
+        client,
+        user_id: str,
+        source_type: str,
+        source_id: str,
+        user_message: Optional[str] = None,
+        persona_a: str = "lucas",
+        persona_b: str = "marcus",
+        page_number: Optional[int] = None,
+        page_window: Optional[int] = None,
+        provider_name: str = "ollama",
+    ) -> Iterator[tuple[str, str]]:
+        conversation = self._conversations.get_or_create(client, user_id, source_type, source_id)
+
+        if user_message:
+            self._messages.insert(
+                client, MessageSchema(id=generate_id(), conversation_id=conversation.id, role="user", content=user_message)
+            )
+
+        query_text = user_message or "Continue the discussion."
+        context_text, citations = self._build_context_and_history(client, source_type, source_id, query_text, page_number, page_window)
+        provider = get_provider(provider_name)
+
+        for persona_id in (persona_a, persona_b):
+            persona = PERSONAS[persona_id]
+            # Same fix as Task 5's send_message: list_by_conversation returns oldest-first,
+            # so fetch everything and slice the most recent HISTORY_LIMIT in Python — do not
+            # revert to a naive page_size=HISTORY_LIMIT call.
+            history_items, _ = self._messages.list_by_conversation(client, conversation.id, page=1, page_size=10_000)
+            history = [ChatMessage(role=m.role, content=m.content) for m in history_items[-HISTORY_LIMIT:]]
+            messages = [
+                ChatMessage(role="system", content=f"{persona.system_prompt}\n\nRelevant context:\n{context_text}"),
+                *history,
+            ]
+            accumulated = []
+            try:
+                for text_chunk in provider.stream(messages):
+                    accumulated.append(text_chunk)
+                    yield persona_id, text_chunk
+                self._messages.insert(
+                    client, MessageSchema(id=generate_id(), conversation_id=conversation.id, role="assistant",
+                                           persona_id=persona_id, content="".join(accumulated), citations=citations,
+                                           status="ok")
+                )
+            except LLMError:
+                self._messages.insert(
+                    client, MessageSchema(id=generate_id(), conversation_id=conversation.id, role="assistant",
+                                           persona_id=persona_id, content="".join(accumulated), citations=citations,
+                                           status="failed")
+                )
+                raise
