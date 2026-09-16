@@ -37,9 +37,9 @@ Full feature inventory and phase breakdown: `revamp_shiruvox.md` (repo root).
 | **Phase 1** — Platform foundation (auth, LLM abstraction, vectorstore) | ✅ Done, merged |
 | **Phase 2a** — Ingestion & retrieval | ✅ Done, merged (13 tasks + final review + 1 fix wave + 1 re-review, all clean) |
 | **Phase 2b** — Conversation & workspace | 📝 **Plan written, not yet executed.** Plan file: `docs/superpowers/plans/2026-09-16-phase2b-conversation-workspace.md` (11 tasks) |
-| **Phase 3** — Voice (shiru port) | Not started |
+| **Phase 3** — Voice (shiru port) | Not started — next after Phase 2b |
+| **Frontend** (Phase 2 + Phase 3 UI, combined) | Not started — deliberately deferred until after Phase 3; Phase 0's bare shell only |
 | **Phase 4** — Cutover/archive old repos | Not started |
-| **Frontend** (any Phase 2 feature) | Not started — Phase 0's bare shell only |
 
 ## What's Actually Built (backend only)
 
@@ -80,4 +80,4 @@ All of the above have real Postgres + real Chroma + real Ollama tests, no mockin
 
 Execute Plan 2b via subagent-driven-development, exactly like Phase 2a: `sdd-workspace` → preflight conflict scan → Task 1 dispatch → per-task review/fix loop → final whole-branch review → one fix wave → one re-review → finish the branch.
 
-After Phase 2b: the backend for all of Phase 2's originally-scoped features is done, but **no frontend work has started at all** — that becomes the next real gap once Phase 2b's backend lands. Then Phase 3 (shiru voice port) and Phase 4 (cutover) remain.
+After Phase 2b: the backend for all of Phase 2's originally-scoped features is done. Per explicit user decision (2026-09-16), frontend work is deliberately deferred — do NOT start frontend next. Build order is: Phase 2b backend (in progress) → **Phase 3 (shiru voice port, backend)** → **Frontend** (one combined pass covering both Phase 2's doc/chat UI and Phase 3's voice UI, rather than building Phase 2 UI twice) → Phase 4 (cutover/archive old repos). Reasoning: avoids building/discarding an interim Phase-2-only UI before voice's requirements are known.
