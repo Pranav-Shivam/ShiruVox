@@ -13,3 +13,11 @@ def _reset_settings_cache():
     yield
     from core.config import get_settings
     get_settings.cache_clear()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _cleanup_users_table():
+    yield
+    from core.db import get_db_client
+    client = get_db_client()
+    client.execute("TRUNCATE TABLE public.users")

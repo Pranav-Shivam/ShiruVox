@@ -1,18 +1,17 @@
-import os
-
 import pytest
 
 from app.llm.base import ChatMessage
 from app.llm.openai_provider import OpenAIProvider
+from core.config import get_settings
 
 pytestmark = pytest.mark.skipif(
-    not os.environ.get("OPENAI_API_KEY"),
+    not get_settings().openai_api_key,
     reason="OPENAI_API_KEY not set — set it in backend/.env to run this live test",
 )
 
 
 def test_openai_complete_returns_text():
-    provider = OpenAIProvider(api_key=os.environ["OPENAI_API_KEY"])
+    provider = OpenAIProvider(api_key=get_settings().openai_api_key)
 
     result = provider.complete([ChatMessage(role="user", content="Say the word 'pong' and nothing else.")])
 

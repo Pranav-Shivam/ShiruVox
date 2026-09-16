@@ -1,27 +1,17 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, status
 
 from api.v1.auth.request import LoginRequest, RegisterRequest
 from api.v1.auth.response import TokenResponse, UserResponse
 from app.auth.service import UserService
 from core.db import get_db_client
-from core.security import decode_access_token
+from core.security import get_current_user_id
 from core.utils.api_status_mapping import ApiResponse, bad_request, created, not_found, ok
 
 router = APIRouter(tags=["Auth"])
 _service = UserService()
 DBClient = Annotated[object, Depends(get_db_client)]
-
-
-def get_current_user_id(authorization: Annotated[str, Header()]) -> str:
-    scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not token:
-        raise bad_request("Missing or malformed Authorization header.")
-    payload = decode_access_token(token)
-    if payload is None:
-        raise bad_request("Invalid or expired token.")
-    return payload["sub"]
 
 
 @router.post(

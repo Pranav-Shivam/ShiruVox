@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.v1.router import api_router
+from app.vectorstore.store import close_chroma_client
 from core.config import get_settings
 from core.db import close_pool
 
@@ -14,6 +15,7 @@ settings = get_settings()
 async def lifespan(app: FastAPI):
     yield
     close_pool()
+    close_chroma_client()
 
 
 app = FastAPI(title="ShiruVox", lifespan=lifespan)

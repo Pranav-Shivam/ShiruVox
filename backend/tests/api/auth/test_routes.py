@@ -18,6 +18,7 @@ def test_register_returns_201_with_user():
     body = response.json()
     assert body["data"]["email"] == email
     assert "password" not in body["data"]
+    assert "password_hash" not in body["data"]
 
 
 def test_register_rejects_duplicate_email():
@@ -42,7 +43,10 @@ def test_login_then_me_round_trip():
     me_response = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
 
     assert me_response.status_code == 200
-    assert me_response.json()["data"]["email"] == email
+    me_data = me_response.json()["data"]
+    assert me_data["email"] == email
+    assert "password" not in me_data
+    assert "password_hash" not in me_data
 
 
 def test_me_without_token_returns_400():

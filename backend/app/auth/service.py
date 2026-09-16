@@ -11,8 +11,9 @@ class UserService:
         self._repo = UserRepository()
 
     def register(self, client, email: str, password: str) -> UserSchema:
+        email = email.strip().lower()
         if self._repo.get_by_email(client, email) is not None:
-            raise ValueError(f"Email already registered: {email}")
+            raise ValueError("Email already registered.")
         user = UserSchema(
             id=generate_id(),
             email=email,
@@ -23,6 +24,7 @@ class UserService:
         return self._repo.insert(client, user)
 
     def login(self, client, email: str, password: str) -> Optional[str]:
+        email = email.strip().lower()
         user = self._repo.get_by_email(client, email)
         if user is None or not verify_password(password, user.password_hash):
             return None

@@ -15,6 +15,11 @@ def get_chroma_client() -> chromadb.ClientAPI:
     return _client
 
 
+def close_chroma_client() -> None:
+    global _client
+    _client = None
+
+
 class VectorStore:
     def __init__(self, source_id: str) -> None:
         client = get_chroma_client()
