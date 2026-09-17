@@ -948,6 +948,40 @@ def test_cannot_view_another_users_conversation_messages():
     response = client.get(f"/api/v1/chat/conversations/{conv_id}/messages", headers=headers_b)
 
     assert response.status_code == 404
+
+
+def _authed_user() -> tuple[dict, str]:
+    """Like _auth_header(), but also returns the created user's id directly
+    (needed to seed a document owned by a SPECIFIC user for ownership tests)."""
+    apply_all()
+    db = get_db_client()
+    user = UserRepository().insert(
+        db, UserSchema(id=uuid.uuid4().hex[:32], email=f"chat-{uuid.uuid4().hex[:8]}@example.com", password_hash="x")
+    )
+    token = create_access_token({"sub": user.id, "email": user.email})
+    return {"Authorization": f"Bearer {token}"}, user.id
+
+
+def test_cannot_send_message_against_another_users_document():
+    # Direct regression test for the exact bug class Plan 2a's final review found
+    # repeatedly: an authenticated route with a source id in the URL that never
+    # checks the source belongs to the caller. User B must not be able to chat
+    # against (and thereby read retrieved content from) user A's document.
+    from app.documents.repository import DocumentRepository
+    from app.documents.schema import DocumentSchema
+
+    headers_a, user_a_id = _authed_user()
+    headers_b, _ = _authed_user()
+    db = get_db_client()
+    source_id = uuid.uuid4().hex[:32]
+    DocumentRepository().insert(
+        db, DocumentSchema(id=source_id, user_id=user_a_id, title="doc", filename="f.pdf", status="ready", page_count=1)
+    )
+
+    response = client.post(f"/api/v1/chat/document/{source_id}/messages", headers=headers_b,
+                            json={"content": "hello"})
+
+    assert response.status_code == 404
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -1028,6 +1062,9 @@ from api.v1.chat.request import DualLearnerRequest, SendMessageRequest
 from api.v1.chat.response import ConversationResponse, MessageListResponse, MessageResponse
 from app.chat.repository import ConversationRepository, MessageRepository
 from app.chat.service import ChatService
+from app.documents.repository import DocumentRepository
+from app.retrieval.enum import SourceType
+from app.youtube.repository import VideoRepository
 from core.db import get_db_client
 from core.security import get_current_user_id
 from core.utils.api_status_mapping import ApiResponse, not_found, ok
@@ -1036,8 +1073,28 @@ router = APIRouter(tags=["Chat"])
 _service = ChatService()
 _conversations = ConversationRepository()
 _messages = MessageRepository()
+_documents = DocumentRepository()
+_videos = VideoRepository()
 DBClient = Annotated[object, Depends(get_db_client)]
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+
+
+def _assert_owns_source(client, user_id: str, source_type: SourceType, source_id: str) -> None:
+    # Same pattern as api/v1/retrieval/routes.py's _assert_owns_source — required
+    # because Plan 2a's final review found this exact bug class (an authenticated
+    # route that never checks source ownership) four separate times. ChatService
+    # itself deliberately does NOT do this check; this route is its caller and
+    # owns it instead.
+    if source_type == SourceType.DOCUMENT:
+        doc = _documents.get_by_id(client, source_id)
+        if doc is None or doc.user_id != user_id:
+            raise not_found("Source not found.")
+    elif source_type == SourceType.VIDEO:
+        video = _videos.get_by_id(client, source_id)
+        if video is None or video.user_id != user_id:
+            raise not_found("Source not found.")
+    else:
+        raise not_found("Source not found.")
 
 
 @router.post(
@@ -1045,10 +1102,12 @@ CurrentUserId = Annotated[str, Depends(get_current_user_id)]
     summary="Send a chat message (SSE)",
     description="Streams the assistant's reply as it generates, always using HyDE-assisted retrieval plus conversation history.",
 )
-def send_message(source_type: str, source_id: str, payload: SendMessageRequest, client: DBClient, user_id: CurrentUserId):
+def send_message(source_type: SourceType, source_id: str, payload: SendMessageRequest, client: DBClient, user_id: CurrentUserId):
+    _assert_owns_source(client, user_id, source_type, source_id)
+
     def event_stream():
         for chunk in _service.send_message(
-            client, user_id, source_type, source_id, payload.content,
+            client, user_id, source_type.value, source_id, payload.content,
             persona_id=payload.persona_id, page_number=payload.page_number, page_window=payload.page_window,
         ):
             yield chunk
@@ -1060,10 +1119,12 @@ def send_message(source_type: str, source_id: str, payload: SendMessageRequest, 
     summary="Run a dual-learner turn (SSE)",
     description="Streams both personas' replies in sequence, each chunk tagged with which persona is speaking.",
 )
-def dual_learner(source_type: str, source_id: str, payload: DualLearnerRequest, client: DBClient, user_id: CurrentUserId):
+def dual_learner(source_type: SourceType, source_id: str, payload: DualLearnerRequest, client: DBClient, user_id: CurrentUserId):
+    _assert_owns_source(client, user_id, source_type, source_id)
+
     def event_stream():
         for persona_id, text_chunk in _service.dual_learner_turn(
-            client, user_id, source_type, source_id, user_message=payload.user_message,
+            client, user_id, source_type.value, source_id, user_message=payload.user_message,
             page_number=payload.page_number, page_window=payload.page_window,
         ):
             yield f"data: {json.dumps({'persona': persona_id, 'delta': text_chunk})}\n\n"
@@ -1126,7 +1187,7 @@ api_router.include_router(chat_router, prefix="/chat")
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `pytest tests/api/chat/test_routes.py -v`
-Expected: 2 passed. Requires real local Ollama.
+Expected: 3 passed. Requires real local Ollama.
 
 - [ ] **Step 5: Run the full backend suite**
 
