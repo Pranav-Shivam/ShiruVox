@@ -1,7 +1,7 @@
 # ShiruVox — Project Status & Context
 
 Condensed reference for resuming this project cold, with no prior conversation memory.
-Last updated: 2026-09-16, during Phase 2b planning.
+Last updated: 2026-09-17, Phase 2b done, Phase 3 plan written, frontend first pass in progress.
 
 ## What This Project Is
 
@@ -19,7 +19,7 @@ Full feature inventory and phase breakdown: `revamp_shiruvox.md` (repo root).
 - **LLM:** 4 providers (OpenAI/Anthropic/Gemini/Ollama), runtime-switchable, abstracted behind `app/llm/base.py`'s `LLMProvider` ABC (`complete()` and, as of Phase 2b, `stream()`). Ollama is local-first and always the one guaranteed-available provider for tests/dev.
 - **Auth:** JWT, `core.security.get_current_user_id` FastAPI dependency used everywhere.
 - **DBClient contract** (frozen since Phase 0): `fetch(sql, params) -> (cols, rows)`, `execute(sql, params) -> int` (rowcount, has its own try/except/rollback). Repository writes always use `execute()` then a follow-up read — never `fetch()+RETURNING`.
-- **Frontend:** React + Vite + Tailwind v4. Still just Phase 0's bare auth-gated shell — **no UI work has happened for any Phase 2 feature yet.**
+- **Frontend:** React + Vite + Tailwind v4. Phase 0's bare auth-gated shell plus a first-pass Phase 2 UI (source list, chat/notes/dual-learner workspace, global search) started 2026-09-17 — functional-over-polished, to be fine-tuned later.
 - **Python interpreter for all commands:** `C:\Users\prana\AppData\Local\Programs\Python\Python311\python.exe` (plain `python`/`pytest` sometimes resolves to an unrelated venv on this machine).
 
 ## How This Project Gets Built (process, matters for resuming)
@@ -36,9 +36,9 @@ Full feature inventory and phase breakdown: `revamp_shiruvox.md` (repo root).
 | **Phase 0** — Repo & skeleton | ✅ Done, merged |
 | **Phase 1** — Platform foundation (auth, LLM abstraction, vectorstore) | ✅ Done, merged |
 | **Phase 2a** — Ingestion & retrieval | ✅ Done, merged (13 tasks + final review + 1 fix wave + 1 re-review, all clean) |
-| **Phase 2b** — Conversation & workspace | 📝 **Plan written, not yet executed.** Plan file: `docs/superpowers/plans/2026-09-16-phase2b-conversation-workspace.md` (11 tasks) |
-| **Phase 3** — Voice (shiru port) | Not started — next after Phase 2b |
-| **Frontend** (Phase 2 + Phase 3 UI, combined) | Not started — deliberately deferred until after Phase 3; Phase 0's bare shell only |
+| **Phase 2b** — Conversation & workspace | ✅ Done, merged (11 tasks + Task 11 e2e verification passed live: chat SSE, history, export, notes, dual-learner, global search) |
+| **Phase 3** — Voice (shiru port) | 📝 **Plan written, not yet executed.** Plan file: `docs/superpowers/plans/2026-09-17-phase3-voice-subsystem.md` (14 tasks) |
+| **Frontend** | 🚧 **Started 2026-09-17**, in parallel with Phase 3 backend — see below |
 | **Phase 4** — Cutover/archive old repos | Not started |
 
 ## What's Actually Built (backend only)
@@ -50,22 +50,11 @@ Full feature inventory and phase breakdown: `revamp_shiruvox.md` (repo root).
 - **`app/documents`:** PDF upload (PyMuPDF), page-level chunking (one chunk per non-blank page, `page_number` = real physical page), tags (many-to-many). Routes: upload/list/get/tags.
 - **`app/youtube`:** URL → transcript (`youtube-transcript-api`) → ~60s time-window chunks → embed. Routes: submit/list/get.
 - **`app/study`:** per-page AI explanation + key terms, cached (`page_summaries` table, keyed `(document_id, page_number)`). Route: get (generates on first request).
+- **`app/chat`:** conversations/messages (one conversation per `(user, source)`), hardcoded personas (Pranav/expert, Lucas/beginner, Marcus/advanced), single-persona query flow (always HyDE+context, no classifier), dual-learner mode (two personas take sequential streamed turns sharing context). Routes: SSE send-message, SSE dual-learner, conversation list, paginated history, Markdown export.
+- **`app/notes`:** one note per source, get-or-create + update (TipTap-ready, autosave endpoint; frontend still plain-textarea first pass).
+- **`app/search`:** global cross-document search, reuses `RetrievalService` across all of a user's sources (documented scaling limitation: re-runs HyDE per source rather than sharing one generation — fine for now, would need work at real scale). Route: `POST /api/v1/search`.
 
-All of the above have real Postgres + real Chroma + real Ollama tests, no mocking, and were independently re-verified live (not just unit-tested) during each phase's final review.
-
-## What's Planned But Not Yet Built — Phase 2b (11 tasks, plan already written)
-
-1. Delete dead `app/ingestion` module (decision made: unused, both real ingestion services bypassed it).
-2. Add real `stream()` to all 4 LLM providers (verified real streaming APIs via Context7 — see plan for exact call shapes; Phase 1 only ever built non-streaming `complete()`).
-3. `conversations`/`messages` tables (one conversation per `(user, source)`, messages have `citations JSONB` + `status` for streaming-failure visibility).
-4. `app/chat` storage layer, with this plan's first real pagination pattern (`(items, total)` tuples) — a deliberate, forward-only fix for a gap Phase 2a's review flagged (no pagination anywhere), not retrofitted onto Phase 2a's existing endpoints.
-5. `app/chat` service: hardcoded personas (Pranav/expert, Lucas/beginner, Marcus/advanced), single-persona query flow that **always** runs HyDE+context together (no separate classifier — a deliberate simplification decided during Phase 2 brainstorming).
-6. Dual-learner mode: two personas take sequential streamed turns sharing context; user can inject a message between turns.
-7. `api/v1/chat` routes — SSE streaming (`StreamingResponse`, `text/event-stream`) for both single-persona and dual-learner, conversation list, paginated history.
-8. Markdown export (`GET .../export`, raw `text/markdown`, not the JSON envelope).
-9. `app/notes` — TipTap workspace persistence, one note per source, autosave endpoint.
-10. `app/search` — global cross-document search, reuses `RetrievalService` across all of a user's sources (documented scaling limitation: re-runs HyDE per source rather than sharing one generation — fine for now, would need work at real scale).
-11. End-to-end verification.
+All of the above have real Postgres + real Chroma + real Ollama tests, no mocking, and were independently re-verified live via Task 11's e2e curl walkthrough (register → login → upload → chat SSE → history → export → notes → dual-learner → search, all confirmed working against a live server 2026-09-17).
 
 ## Load-Bearing Lessons From Phase 2a (apply these going forward)
 
@@ -76,8 +65,14 @@ All of the above have real Postgres + real Chroma + real Ollama tests, no mockin
 5. **Ollama's default "thinking" model (`qwen3.5:4b`) intermittently returns an empty completion** under sustained load — this is a genuine, accepted environmental flake (verified via SDK inspection: it correctly reads the `.content` field, not a code bug). When a test fails with `LLMError: LLM provider returned an empty completion.`, retry it in isolation before investigating further — it will very likely pass alone.
 6. **Parked technical debt from Phase 2a's final review** (real, documented, not blocking, worth a dedicated cleanup task before or during Phase 3): routes calling repositories directly instead of going through a service layer (this is *why* the IDOR pattern kept recurring — the check lives in route bodies instead of being structurally unforgettable inside service methods); 3 places do raw SQL against `public.chunks` instead of going through `ChunkRepository` (2 of them hard-deletes on a soft-deletable table); no pagination on Phase 2a's existing list endpoints (`GET /documents`, `GET /youtube`); a hardcoded prompt-parsing edge case in `app/study` (splits on the *first* regex match, so an explanation containing a `key_terms:`-like substring before the real marker would still misparse — low risk, not fixed).
 
+## What's Planned But Not Yet Built — Phase 3 (14 tasks, plan already written)
+
+Plan file: `docs/superpowers/plans/2026-09-17-phase3-voice-subsystem.md`. Ports old shiru (`E:\Work\Product\shiru\shiru`) whole into `app/voice/` + a WebSocket route, reusing `app/llm/`, `app/vectorstore/`, `app/auth/`, and wiring one genuinely new tool (`query_documents`) into shiru's tool-loop via Phase 2b's `SearchService.global_search`.
+
+Six documented architecture deviations from old shiru (each justified against its real source, not guessed): STT/TTS become Docker HTTP microservices (faster-whisper/Kokoro) instead of in-process libraries; tool-calling is prompt-engineered JSON instead of native function-calling (`app/llm.LLMProvider.complete()` has no `tools=`/`json_mode` param, and that interface isn't being changed); episodic memory moves from per-process SQLite to Postgres (`voice_turns`/`voice_facts`, user-scoped) with a per-user Chroma memory collection; wake-word/VAD only apply to a new local-CLI transport, not the WebSocket route (old shiru's actual browser client is click-to-talk, no wake-word/VAD code — confirmed by reading its real `server/static/index.html`); the vision tool bypasses `app/llm` via raw HTTP to Ollama (image content blocks don't fit `ChatMessage`'s text-only shape, matching what shiru's own vision tool already does); `query_documents` is IDOR-safe by construction (`user_id` bound at `ToolRegistry` build time, never a tool-call argument).
+
+Open risks flagged in the plan's Self-Review Notes: prompt-based tool-calling is less reliable than native function-calling on small local models (mitigated by the same graceful-fallback pattern shiru's own router/planner already use); the orchestrator's streamed reply fully drains `LLMProvider.stream()` off-thread before replaying it as events (correctness-preserving, not true low-latency incremental streaming — `app/llm`'s interface isn't being changed for this); new STT/TTS containers are minimal/unauthenticated (fine for local dev, not production-hardened); the local hardware audio loop has zero automated test coverage (matches old shiru's own untested state there — Task 14 covers it as manual-only verification).
+
 ## Immediate Next Step
 
-Execute Plan 2b via subagent-driven-development, exactly like Phase 2a: `sdd-workspace` → preflight conflict scan → Task 1 dispatch → per-task review/fix loop → final whole-branch review → one fix wave → one re-review → finish the branch.
-
-After Phase 2b: the backend for all of Phase 2's originally-scoped features is done. Per explicit user decision (2026-09-16), frontend work is deliberately deferred — do NOT start frontend next. Build order is: Phase 2b backend (in progress) → **Phase 3 (shiru voice port, backend)** → **Frontend** (one combined pass covering both Phase 2's doc/chat UI and Phase 3's voice UI, rather than building Phase 2 UI twice) → Phase 4 (cutover/archive old repos). Reasoning: avoids building/discarding an interim Phase-2-only UI before voice's requirements are known.
+Phase 2b backend is done. Phase 3 (voice) plan is written, not yet executed. Frontend first pass is in progress in parallel (started 2026-09-17, reversing the earlier defer-until-after-Phase-3 decision — user explicitly chose to accept the rework risk that deferring was meant to avoid, in exchange for iterating now).
