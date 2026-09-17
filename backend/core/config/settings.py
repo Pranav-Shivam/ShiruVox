@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     gemini_api_key: Optional[str] = None
     ollama_host: str = Field(default="http://localhost:11434", validation_alias="SHIRUVOX_OLLAMA_HOST")
     chroma_persist_dir: str = "./data/chroma"
+    stt_service_url: str = Field(default="http://localhost:8101", validation_alias="SHIRUVOX_STT_SERVICE_URL")
+    tts_service_url: str = Field(default="http://localhost:8102", validation_alias="SHIRUVOX_TTS_SERVICE_URL")
 
 
 @lru_cache

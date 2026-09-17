@@ -1,0 +1,13 @@
+# docker-compose.voice.yml (repo root)
+# Docker is used ONLY for the STT/TTS model containers, per the resolved
+# architecture decision — backend/Postgres/Chroma/Ollama stay plain local dev.
+#   docker compose -f docker-compose.voice.yml up --build
+services:
+  stt:
+    build: backend/services/stt
+    ports:
+      - "8101:8101"
+  tts:
+    build: backend/services/tts
+    ports:
+      - "8102:8102"
