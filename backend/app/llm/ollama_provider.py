@@ -8,7 +8,7 @@ from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _
 
 class OllamaProvider(LLMProvider):
     name = "ollama"
-    default_model = "qwen3.5:4b"
+    default_model = "phi4-mini:3.8b"
 
     def __init__(self, host: str = "http://localhost:11434") -> None:
         self._client = Client(host=host)
