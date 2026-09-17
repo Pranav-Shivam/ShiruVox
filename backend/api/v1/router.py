@@ -4,6 +4,7 @@ from api.v1.auth.routes import router as auth_router
 from api.v1.chat.routes import router as chat_router
 from api.v1.documents.routes import router as documents_router
 from api.v1.health.routes import router as health_router
+from api.v1.notes.routes import router as notes_router
 from api.v1.retrieval.routes import router as retrieval_router
 from api.v1.study.routes import router as study_router
 from api.v1.youtube.routes import router as youtube_router
@@ -16,3 +17,4 @@ api_router.include_router(documents_router, prefix="/documents")
 api_router.include_router(youtube_router, prefix="/youtube")
 api_router.include_router(study_router, prefix="/study")
 api_router.include_router(chat_router, prefix="/chat")
+api_router.include_router(notes_router, prefix="/notes")

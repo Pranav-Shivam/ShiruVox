@@ -34,6 +34,7 @@ def _cleanup_users_table():
         "public.videos",
         "public.conversations",
         "public.messages",
+        "public.notes",
         "public.users",
     ]
     existing = []
