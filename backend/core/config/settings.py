@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = "./data/chroma"
     stt_service_url: str = Field(default="http://localhost:8101", validation_alias="SHIRUVOX_STT_SERVICE_URL")
     tts_service_url: str = Field(default="http://localhost:8102", validation_alias="SHIRUVOX_TTS_SERVICE_URL")
+    youtube_whisper_fallback_enabled: bool = Field(
+        default=True, validation_alias="YOUTUBE_WHISPER_FALLBACK_ENABLED"
+    )
     voice_web_search_provider: str = "duckduckgo"  # duckduckgo | tavily | searxng
     voice_tavily_api_key: Optional[str] = None
     voice_searxng_url: str = "http://localhost:8080"

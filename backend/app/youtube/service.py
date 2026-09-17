@@ -1,16 +1,33 @@
+import asyncio
+import os
+import shutil
+import tempfile
+import wave
 from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
+import yt_dlp
 from youtube_transcript_api import YouTubeTranscriptApi
 
 from app.retrieval.repository import ChunkRepository
 from app.retrieval.schema import ChunkSchema
 from app.vectorstore.store import VectorStore
+from app.voice.stt_client import STTClient
 from app.youtube.repository import VideoRepository
 from app.youtube.schema import VideoSchema
+from core.config.settings import get_settings
+from core.logging import get_logger
 from core.utils.api_status_mapping import not_found
 from core.utils.id import generate_id
 from core.utils.tables import CHUNKS_TABLE, CONVERSATIONS_TABLE, MESSAGES_TABLE, NOTES_TABLE
+
+log = get_logger(__name__)
+
+# Must match _group_into_windows' window_seconds=60 convention, so caption-based
+# and Whisper-fallback ingestion produce the same chunk granularity.
+_WHISPER_WINDOW_SECONDS = 60
+_WHISPER_SAMPLE_RATE = 16000
+_WHISPER_BYTES_PER_WINDOW = _WHISPER_SAMPLE_RATE * 2 * _WHISPER_WINDOW_SECONDS  # 16kHz * 2 bytes/sample * 60s
 
 
 def _extract_video_id(url: str) -> str:
@@ -63,9 +80,23 @@ class YouTubeService:
         try:
             transcript = YouTubeTranscriptApi().fetch(video_id)
             windows = _group_into_windows(list(transcript))
-        except Exception:
-            self._videos.update_status(client, video.id, "failed")
-            return self._videos.get_by_id(client, video.id)
+        except Exception as exc:
+            settings = get_settings()
+            if not settings.youtube_whisper_fallback_enabled:
+                self._videos.update_status(client, video.id, "failed")
+                return self._videos.get_by_id(client, video.id)
+
+            log.warning(
+                "Captions unavailable for video {} ({}); falling back to Whisper transcription.",
+                video_id, exc,
+            )
+            try:
+                windows = self._whisper_fallback_windows(video_id)
+            except Exception as fallback_exc:
+                log.warning("Whisper fallback failed for video {}: {}", video_id, fallback_exc)
+                self._videos.update_status(client, video.id, "failed")
+                return self._videos.get_by_id(client, video.id)
+            log.info("Whisper fallback succeeded for video {} with {} chunks.", video_id, len(windows))
 
         if not windows:
             # An empty transcript is a failed ingestion, not a silent
@@ -127,6 +158,70 @@ class YouTubeService:
 
         self._videos.soft_delete(client, video_id)
         return video
+
+    def _whisper_fallback_windows(self, video_id: str) -> list[tuple[float, str]]:
+        """Download the video's audio and transcribe it locally via the STT
+        service, in 60-second windows, matching _group_into_windows' return
+        shape so ingest_url needs no further changes downstream.
+
+        Raises VoiceServiceError if the STT service is unreachable/errors,
+        or any yt-dlp/ffmpeg failure as-is - the caller decides how to
+        handle a total fallback failure.
+        """
+        tmp_dir = tempfile.mkdtemp(prefix="shiruvox_yt_")
+        try:
+            wav_path = os.path.join(tmp_dir, f"{video_id}.wav")
+            ydl_opts = {
+                "format": "bestaudio/best",
+                "outtmpl": os.path.join(tmp_dir, f"{video_id}.%(ext)s"),
+                "postprocessors": [
+                    {
+                        "key": "FFmpegExtractAudio",
+                        "preferredcodec": "wav",
+                    }
+                ],
+                # Force mono, 16kHz PCM16 output so the raw frames we read
+                # below match what the STT service's /transcribe endpoint
+                # expects (np.frombuffer(..., dtype=np.int16) with no
+                # resampling on its side).
+                "postprocessor_args": {
+                    "ffmpeg": ["-ar", str(_WHISPER_SAMPLE_RATE), "-ac", "1"],
+                },
+                "quiet": True,
+                "no_warnings": True,
+                "noprogress": True,
+                "noplaylist": True,
+            }
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                ydl.download([f"https://www.youtube.com/watch?v={video_id}"])
+
+            if not os.path.exists(wav_path):
+                raise RuntimeError(f"yt-dlp did not produce the expected WAV file at {wav_path}")
+
+            with wave.open(wav_path, "rb") as wav_file:
+                if wav_file.getframerate() != _WHISPER_SAMPLE_RATE or wav_file.getnchannels() != 1:
+                    raise RuntimeError(
+                        "Extracted audio is not 16kHz mono "
+                        f"(got {wav_file.getframerate()}Hz, {wav_file.getnchannels()} channel(s)); "
+                        "fix the ffmpeg postprocessor args rather than resampling here."
+                    )
+                pcm16 = wav_file.readframes(wav_file.getnframes())
+        finally:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+        settings = get_settings()
+        stt_client = STTClient(settings.stt_service_url)
+
+        windows: list[tuple[float, str]] = []
+        for index in range(0, len(pcm16), _WHISPER_BYTES_PER_WINDOW):
+            chunk_bytes = pcm16[index : index + _WHISPER_BYTES_PER_WINDOW]
+            if not chunk_bytes:
+                continue
+            text = asyncio.run(stt_client.transcribe(chunk_bytes, sample_rate=_WHISPER_SAMPLE_RATE))
+            if text and text.strip():
+                chunk_index = index // _WHISPER_BYTES_PER_WINDOW
+                windows.append((chunk_index * float(_WHISPER_WINDOW_SECONDS), text))
+        return windows
 
     def _cleanup_orphaned_chunks(self, client, video_id: str, chunk_ids: Optional[list[str]] = None) -> None:
         try:
