@@ -12,5 +12,6 @@ class SearchRequest(BaseModel):
     n_results: int = Field(default=5, ge=1, le=50)
     page_number: Optional[int] = None
     page_window: Optional[int] = None
+    provider: Optional[str] = None
 
     model_config = {"from_attributes": True}

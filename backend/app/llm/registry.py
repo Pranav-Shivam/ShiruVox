@@ -1,3 +1,5 @@
+from typing import Optional
+
 from app.llm.anthropic_provider import AnthropicProvider
 from app.llm.base import LLMError, LLMProvider
 from app.llm.gemini_provider import GeminiProvider
@@ -6,6 +8,20 @@ from app.llm.openai_provider import OpenAIProvider
 from core.config import get_settings
 
 _instances: dict[str, LLMProvider] = {}
+
+VALID_PROVIDERS = {"openai", "anthropic", "gemini", "ollama"}
+
+
+def resolve_provider_name(provider: Optional[str]) -> str:
+    """Validate a caller-supplied provider name, falling back to the configured
+    default when omitted. Raises LLMError (not an HTTP error) on an unknown
+    value - callers at the API boundary should catch this and translate it to
+    a 400 (see api/v1/chat/routes.py's usage for the pattern)."""
+    if provider is None:
+        return get_settings().llm_default_provider
+    if provider not in VALID_PROVIDERS:
+        raise LLMError(f"Unknown LLM provider: {provider}")
+    return provider
 
 
 def get_provider(name: str) -> LLMProvider:

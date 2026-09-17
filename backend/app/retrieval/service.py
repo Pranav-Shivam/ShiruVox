@@ -5,6 +5,7 @@ from app.llm.base import ChatMessage
 from app.llm.registry import get_provider
 from app.retrieval.repository import ChunkRepository
 from app.vectorstore.store import VectorStore
+from core.config import get_settings
 
 RRF_K = 60
 
@@ -38,8 +39,9 @@ class RetrievalService:
         n_results: int = 5,
         page_number: Optional[int] = None,
         page_window: Optional[int] = None,
-        provider_name: str = "ollama",
+        provider_name: Optional[str] = None,
     ) -> list["RetrievalHit"]:
+        provider_name = provider_name or get_settings().llm_default_provider
         hyde_provider = get_provider(provider_name)
         hyde_answer = hyde_provider.complete(
             [ChatMessage(role="user", content=f"Write a short hypothetical answer to this question: {query}")]

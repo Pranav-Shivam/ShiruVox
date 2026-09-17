@@ -5,12 +5,14 @@ from fastapi import APIRouter, Depends
 from api.v1.retrieval.request import SearchRequest
 from api.v1.retrieval.response import RetrievalHitResponse, SearchResponse
 from app.documents.repository import DocumentRepository
+from app.llm.base import LLMError
+from app.llm.registry import resolve_provider_name
 from app.retrieval.enum import SourceType
 from app.retrieval.service import RetrievalService
 from app.youtube.repository import VideoRepository
 from core.db import get_db_client
 from core.security import get_current_user_id
-from core.utils.api_status_mapping import ApiResponse, not_found, ok
+from core.utils.api_status_mapping import ApiResponse, bad_request, not_found, ok
 
 router = APIRouter(tags=["Retrieval"])
 _service = RetrievalService()
@@ -41,6 +43,10 @@ def _assert_owns_source(client, user_id: str, source_type: SourceType, source_id
 )
 def search(payload: SearchRequest, client: DBClient, user_id: CurrentUserId):
     _assert_owns_source(client, user_id, payload.source_type, payload.source_id)
+    try:
+        provider_name = resolve_provider_name(payload.provider)
+    except LLMError as exc:
+        raise bad_request(str(exc))
     hits = _service.hybrid_search(
         client,
         source_type=payload.source_type.value,
@@ -49,6 +55,7 @@ def search(payload: SearchRequest, client: DBClient, user_id: CurrentUserId):
         n_results=payload.n_results,
         page_number=payload.page_number,
         page_window=payload.page_window,
+        provider_name=provider_name,
     )
     response = SearchResponse(
         hits=[RetrievalHitResponse(chunk_id=h.chunk_id, text=h.text, page_number=h.page_number,

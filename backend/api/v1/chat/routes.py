@@ -9,9 +9,10 @@ from api.v1.chat.response import ConversationResponse, MessageListResponse, Mess
 from app.chat.repository import ConversationRepository, MessageRepository
 from app.chat.service import ChatService
 from app.documents.repository import DocumentRepository
+from app.llm.base import LLMError
+from app.llm.registry import resolve_provider_name
 from app.retrieval.enum import SourceType
 from app.youtube.repository import VideoRepository
-from core.config import get_settings
 from core.db import get_db_client
 from core.security import get_current_user_id
 from core.utils.api_status_mapping import ApiResponse, bad_request, not_found, ok
@@ -25,15 +26,12 @@ _videos = VideoRepository()
 DBClient = Annotated[object, Depends(get_db_client)]
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
 
-_VALID_PROVIDERS = {"openai", "anthropic", "gemini", "ollama"}
-
 
 def _resolve_provider(provider: Optional[str]) -> str:
-    if provider is None:
-        return get_settings().llm_default_provider
-    if provider not in _VALID_PROVIDERS:
-        raise bad_request(f"Unknown LLM provider: {provider}")
-    return provider
+    try:
+        return resolve_provider_name(provider)
+    except LLMError as exc:
+        raise bad_request(str(exc))
 
 
 def _assert_owns_source(client, user_id: str, source_type: SourceType, source_id: str) -> None:

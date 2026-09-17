@@ -38,6 +38,7 @@ class ChatService:
 
         hits = self._retrieval.hybrid_search(
             client, source_type, source_id, content, page_number=page_number, page_window=page_window,
+            provider_name=provider_name,
         )
         context_text = "\n\n".join(h.text for h in hits)
         citations = [{"chunk_id": h.chunk_id, "page_number": h.page_number, "timestamp_seconds": h.timestamp_seconds}
@@ -78,9 +79,10 @@ class ChatService:
             )
             raise
 
-    def _build_context_and_history(self, client, source_type, source_id, query, page_number, page_window):
+    def _build_context_and_history(self, client, source_type, source_id, query, page_number, page_window, provider_name):
         hits = self._retrieval.hybrid_search(
             client, source_type, source_id, query, page_number=page_number, page_window=page_window,
+            provider_name=provider_name,
         )
         context_text = "\n\n".join(h.text for h in hits)
         citations = [{"chunk_id": h.chunk_id, "page_number": h.page_number, "timestamp_seconds": h.timestamp_seconds}
@@ -109,7 +111,9 @@ class ChatService:
             )
 
         query_text = user_message or "Continue the discussion."
-        context_text, citations = self._build_context_and_history(client, source_type, source_id, query_text, page_number, page_window)
+        context_text, citations = self._build_context_and_history(
+            client, source_type, source_id, query_text, page_number, page_window, provider_name,
+        )
         provider = get_provider(provider_name)
 
         for persona_id in (persona_a, persona_b):
