@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     voice_searxng_url: str = "http://localhost:8080"
     voice_code_exec_enabled: bool = True
     voice_code_exec_timeout_s: int = 30
+    voice_files_root: str = "./data/voice_files"
+    voice_vision_model: str = "qwen2.5vl:7b"
+    voice_browser_enabled: bool = True
+    voice_browser_headless: bool = True
 
 
 @lru_cache
