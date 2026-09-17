@@ -49,6 +49,12 @@ class DocumentRepository:
             [status, page_count, id],
         )
 
+    def soft_delete(self, client, id: str) -> None:
+        client.execute(
+            f"UPDATE {DOCUMENTS_TABLE} SET deleted_at = now(), updated_at = now() WHERE id = %s",
+            [id],
+        )
+
 
 class TagRepository:
     def get_or_create(self, client, user_id: str, name: str) -> TagSchema:

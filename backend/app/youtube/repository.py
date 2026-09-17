@@ -40,3 +40,9 @@ class VideoRepository:
             f"UPDATE {VIDEOS_TABLE} SET status = %s, title = COALESCE(%s, title), updated_at = now() WHERE id = %s",
             [status, title, id],
         )
+
+    def soft_delete(self, client, id: str) -> None:
+        client.execute(
+            f"UPDATE {VIDEOS_TABLE} SET deleted_at = now(), updated_at = now() WHERE id = %s",
+            [id],
+        )

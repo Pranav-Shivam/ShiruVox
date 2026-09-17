@@ -8,7 +8,7 @@ from app.documents.repository import DocumentRepository, TagRepository
 from app.documents.service import DocumentService
 from core.db import get_db_client
 from core.security import get_current_user_id
-from core.utils.api_status_mapping import ApiResponse, created, not_found, ok
+from core.utils.api_status_mapping import ApiResponse, created, no_content, not_found, ok
 
 router = APIRouter(tags=["Documents"])
 _service = DocumentService()
@@ -72,6 +72,20 @@ def list_tags(document_id: str, client: DBClient, user_id: CurrentUserId):
         raise not_found("Document not found.")
     tags = _tags.list_for_document(client, document_id)
     return ok(DocumentTagsResponse(document_id=document_id, tags=[t.name for t in tags]), message="Tags retrieved.")
+
+
+@router.delete(
+    "/{document_id}",
+    response_model=ApiResponse,
+    summary="Delete a document",
+    description="Deletes a document's chunks, tags, notes, conversations, and page summaries, then soft-deletes it.",
+)
+def delete_document(document_id: str, client: DBClient, user_id: CurrentUserId):
+    doc = _documents.get_by_id(client, document_id)
+    if doc is None or doc.user_id != user_id:
+        raise not_found("Document not found.")
+    _service.delete_document(client, user_id, document_id)
+    return no_content(message="Document deleted.")
 
 
 @router.post(

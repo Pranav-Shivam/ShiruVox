@@ -8,7 +8,7 @@ from app.youtube.repository import VideoRepository
 from app.youtube.service import YouTubeService
 from core.db import get_db_client
 from core.security import get_current_user_id
-from core.utils.api_status_mapping import ApiResponse, created, not_found, ok
+from core.utils.api_status_mapping import ApiResponse, created, no_content, not_found, ok
 
 router = APIRouter(tags=["YouTube"])
 _service = YouTubeService()
@@ -56,3 +56,17 @@ def get_video(video_row_id: str, client: DBClient, user_id: CurrentUserId):
     if video is None or video.user_id != user_id:
         raise not_found("Video not found.")
     return ok(_to_response(video), message="Video retrieved.")
+
+
+@router.delete(
+    "/{video_row_id}",
+    response_model=ApiResponse,
+    summary="Delete a video",
+    description="Deletes a video's chunks, notes, and conversations, then soft-deletes it.",
+)
+def delete_video(video_row_id: str, client: DBClient, user_id: CurrentUserId):
+    video = _videos.get_by_id(client, video_row_id)
+    if video is None or video.user_id != user_id:
+        raise not_found("Video not found.")
+    _service.delete_video(client, user_id, video_row_id)
+    return no_content(message="Video deleted.")

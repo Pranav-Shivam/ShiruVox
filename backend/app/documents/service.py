@@ -7,7 +7,16 @@ from app.documents.schema import DocumentSchema
 from app.retrieval.repository import ChunkRepository
 from app.retrieval.schema import ChunkSchema
 from app.vectorstore.store import VectorStore
+from core.utils.api_status_mapping import not_found
 from core.utils.id import generate_id
+from core.utils.tables import (
+    CHUNKS_TABLE,
+    CONVERSATIONS_TABLE,
+    DOCUMENT_TAGS_TABLE,
+    MESSAGES_TABLE,
+    NOTES_TABLE,
+    PAGE_SUMMARIES_TABLE,
+)
 
 
 class DocumentService:
@@ -57,6 +66,41 @@ class DocumentService:
 
         self._documents.update_status(client, document.id, "ready", page_count=total_page_count)
         return self._documents.get_by_id(client, document.id)
+
+    def delete_document(self, client, user_id: str, document_id: str) -> DocumentSchema:
+        document = self._documents.get_by_id(client, document_id)
+        if document is None or document.user_id != user_id:
+            raise not_found("Document not found.")
+
+        cols, rows = client.fetch(
+            f"SELECT id FROM {CHUNKS_TABLE} WHERE source_type='document' AND source_id=%s",
+            [document_id],
+        )
+        chunk_ids = [row[0] for row in rows]
+        client.execute(f"DELETE FROM {CHUNKS_TABLE} WHERE source_type='document' AND source_id=%s", [document_id])
+        if chunk_ids:
+            try:
+                VectorStore(source_id=f"document_{document_id}").delete(ids=chunk_ids)
+            except Exception:
+                pass
+
+        client.execute(f"DELETE FROM {DOCUMENT_TAGS_TABLE} WHERE document_id=%s", [document_id])
+
+        _, conversation_rows = client.fetch(
+            f"SELECT id FROM {CONVERSATIONS_TABLE} WHERE source_type='document' AND source_id=%s",
+            [document_id],
+        )
+        for (conversation_id,) in conversation_rows:
+            client.execute(f"DELETE FROM {MESSAGES_TABLE} WHERE conversation_id=%s", [conversation_id])
+        client.execute(
+            f"DELETE FROM {CONVERSATIONS_TABLE} WHERE source_type='document' AND source_id=%s", [document_id]
+        )
+
+        client.execute(f"DELETE FROM {NOTES_TABLE} WHERE source_type='document' AND source_id=%s", [document_id])
+        client.execute(f"DELETE FROM {PAGE_SUMMARIES_TABLE} WHERE document_id=%s", [document_id])
+
+        self._documents.soft_delete(client, document_id)
+        return document
 
     def _cleanup_orphaned_chunks(self, client, document_id: str, chunk_ids: Optional[list[str]] = None) -> None:
         try:

@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 
 import { Layout } from "../components/Layout";
 import {
+  deleteDocument,
+  deleteVideo,
   listDocuments,
   listVideos,
   submitVideo,
@@ -29,6 +31,7 @@ export function Sources() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [videoUrl, setVideoUrl] = useState("");
   const [submittingVideo, setSubmittingVideo] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function refresh() {
     setLoading(true);
@@ -78,6 +81,24 @@ export function Sources() {
       setError(err instanceof Error ? err.message : "Failed to submit video.");
     } finally {
       setSubmittingVideo(false);
+    }
+  }
+
+  async function handleDelete(row: SourceRow) {
+    if (!window.confirm(`Delete "${row.title}"? This cannot be undone.`)) return;
+    setDeletingId(row.id);
+    setError(null);
+    try {
+      if (row.type === "document") {
+        await deleteDocument(row.id);
+      } else {
+        await deleteVideo(row.id);
+      }
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete source.");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -141,11 +162,8 @@ export function Sources() {
           ) : (
             <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
               {rows.map((row) => (
-                <li key={`${row.type}-${row.id}`}>
-                  <Link
-                    to={`/sources/${row.type}/${row.id}`}
-                    className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
-                  >
+                <li key={`${row.type}-${row.id}`} className="flex items-center px-4 py-3 hover:bg-gray-50">
+                  <Link to={`/sources/${row.type}/${row.id}`} className="flex min-w-0 flex-1 items-center justify-between">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-gray-900">{row.title}</p>
                       <p className="text-xs uppercase tracking-wide text-gray-400">{row.type}</p>
@@ -162,6 +180,14 @@ export function Sources() {
                       {row.status}
                     </span>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(row)}
+                    disabled={deletingId === row.id}
+                    className="ml-3 flex-shrink-0 rounded-md px-2 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    {deletingId === row.id ? "Deleting..." : "Delete"}
+                  </button>
                 </li>
               ))}
             </ul>

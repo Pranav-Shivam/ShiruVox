@@ -98,6 +98,12 @@ export function uploadDocument(file: File) {
   });
 }
 
+export function deleteDocument(documentId: string) {
+  return apiFetch<ApiResponse<null>>(`/documents/${documentId}`, {
+    method: "DELETE",
+  });
+}
+
 export type DocumentTagsItem = { document_id: string; tags: string[] };
 
 export function listDocumentTags(documentId: string) {
@@ -135,6 +141,12 @@ export function submitVideo(url: string) {
   return apiFetch<ApiResponse<VideoItem>>("/youtube", {
     method: "POST",
     body: JSON.stringify({ url }),
+  });
+}
+
+export function deleteVideo(videoId: string) {
+  return apiFetch<ApiResponse<null>>(`/youtube/${videoId}`, {
+    method: "DELETE",
   });
 }
 

@@ -8,7 +8,9 @@ from app.retrieval.schema import ChunkSchema
 from app.vectorstore.store import VectorStore
 from app.youtube.repository import VideoRepository
 from app.youtube.schema import VideoSchema
+from core.utils.api_status_mapping import not_found
 from core.utils.id import generate_id
+from core.utils.tables import CHUNKS_TABLE, CONVERSATIONS_TABLE, MESSAGES_TABLE, NOTES_TABLE
 
 
 def _extract_video_id(url: str) -> str:
@@ -95,6 +97,36 @@ class YouTubeService:
 
         self._videos.update_status(client, video.id, "ready")
         return self._videos.get_by_id(client, video.id)
+
+    def delete_video(self, client, user_id: str, video_id: str) -> VideoSchema:
+        video = self._videos.get_by_id(client, video_id)
+        if video is None or video.user_id != user_id:
+            raise not_found("Video not found.")
+
+        cols, rows = client.fetch(
+            f"SELECT id FROM {CHUNKS_TABLE} WHERE source_type='video' AND source_id=%s",
+            [video_id],
+        )
+        chunk_ids = [row[0] for row in rows]
+        client.execute(f"DELETE FROM {CHUNKS_TABLE} WHERE source_type='video' AND source_id=%s", [video_id])
+        if chunk_ids:
+            try:
+                VectorStore(source_id=f"video_{video_id}").delete(ids=chunk_ids)
+            except Exception:
+                pass
+
+        _, conversation_rows = client.fetch(
+            f"SELECT id FROM {CONVERSATIONS_TABLE} WHERE source_type='video' AND source_id=%s",
+            [video_id],
+        )
+        for (conversation_id,) in conversation_rows:
+            client.execute(f"DELETE FROM {MESSAGES_TABLE} WHERE conversation_id=%s", [conversation_id])
+        client.execute(f"DELETE FROM {CONVERSATIONS_TABLE} WHERE source_type='video' AND source_id=%s", [video_id])
+
+        client.execute(f"DELETE FROM {NOTES_TABLE} WHERE source_type='video' AND source_id=%s", [video_id])
+
+        self._videos.soft_delete(client, video_id)
+        return video
 
     def _cleanup_orphaned_chunks(self, client, video_id: str, chunk_ids: Optional[list[str]] = None) -> None:
         try:
