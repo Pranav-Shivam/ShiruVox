@@ -4,14 +4,15 @@ from google import genai
 from google.genai import errors as genai_errors
 
 from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_stream_yielded, _ensure_text
+from core.config import get_settings
 
 
 class GeminiProvider(LLMProvider):
     name = "gemini"
-    default_model = "gemini-2.5-flash"
 
     def __init__(self, api_key: str) -> None:
         self._client = genai.Client(api_key=api_key)
+        self.default_model = get_settings().llm_gemini_default_model
 
     def complete(self, messages: list[ChatMessage], model: Optional[str] = None) -> CompletionResult:
         chosen_model = model or self.default_model

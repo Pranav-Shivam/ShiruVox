@@ -1,6 +1,8 @@
 """Minimal FastAPI wrapper around faster-whisper. Runs ONLY inside Docker —
 never imported by the ShiruVox backend process itself (per the resolved
 "Docker for voice models only" decision)."""
+import os
+
 import numpy as np
 from fastapi import FastAPI, Query, Request
 from faster_whisper import WhisperModel
@@ -12,7 +14,11 @@ _model: WhisperModel | None = None
 def _get_model() -> WhisperModel:
     global _model
     if _model is None:
-        _model = WhisperModel("base.en", device="cpu", compute_type="int8")
+        _model = WhisperModel(
+            os.environ.get("STT_MODEL", "base.en"),
+            device=os.environ.get("STT_DEVICE", "cpu"),
+            compute_type=os.environ.get("STT_COMPUTE_TYPE", "int8"),
+        )
     return _model
 
 

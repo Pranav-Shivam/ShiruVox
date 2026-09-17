@@ -4,14 +4,15 @@ import ollama
 from ollama import Client
 
 from app.llm.base import ChatMessage, CompletionResult, LLMError, LLMProvider, _ensure_stream_yielded, _ensure_text
+from core.config import get_settings
 
 
 class OllamaProvider(LLMProvider):
     name = "ollama"
-    default_model = "phi4-mini:3.8b"
 
     def __init__(self, host: str = "http://localhost:11434") -> None:
         self._client = Client(host=host)
+        self.default_model = get_settings().llm_ollama_default_model
 
     def complete(self, messages: list[ChatMessage], model: Optional[str] = None) -> CompletionResult:
         chosen_model = model or self.default_model

@@ -7,6 +7,10 @@ services:
     build: backend/services/stt
     ports:
       - "8101:8101"
+    environment:
+      STT_MODEL: base.en
+      STT_DEVICE: cpu
+      STT_COMPUTE_TYPE: int8
   tts:
     build: backend/services/tts
     ports:

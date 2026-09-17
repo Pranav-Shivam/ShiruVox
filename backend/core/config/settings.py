@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     anthropic_api_key: Optional[str] = None
     gemini_api_key: Optional[str] = None
     ollama_host: str = Field(default="http://localhost:11434", validation_alias="SHIRUVOX_OLLAMA_HOST")
+    llm_openai_default_model: str = "gpt-4o-mini"
+    llm_anthropic_default_model: str = "claude-haiku-4-5"
+    llm_gemini_default_model: str = "gemini-2.5-flash"
+    llm_ollama_default_model: str = "phi4-mini:3.8b"
+    embedding_model: str = "nomic-embed-text"
     chroma_persist_dir: str = "./data/chroma"
     stt_service_url: str = Field(default="http://localhost:8101", validation_alias="SHIRUVOX_STT_SERVICE_URL")
     tts_service_url: str = Field(default="http://localhost:8102", validation_alias="SHIRUVOX_TTS_SERVICE_URL")

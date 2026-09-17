@@ -25,7 +25,7 @@ class VectorStore:
         client = get_chroma_client()
         self._collection = client.get_or_create_collection(
             name=f"source_{source_id}",
-            embedding_function=OllamaEmbeddingFunction(),
+            embedding_function=OllamaEmbeddingFunction(model=get_settings().embedding_model),
         )
 
     def add(self, ids: list[str], documents: list[str], metadatas: Optional[list[dict]] = None) -> None:
