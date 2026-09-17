@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     voice_vision_model: str = "qwen2.5vl:7b"
     voice_browser_enabled: bool = True
     voice_browser_headless: bool = True
+    voice_wake_word_enabled: bool = True
+    voice_wake_word_model_path: Optional[str] = None
+    voice_wake_word_threshold: float = 0.5
+    voice_vad_activation_threshold: float = 0.5
+    voice_vad_min_silence_ms: int = 700
+    voice_sample_rate: int = 16_000
+    voice_frame_ms: int = 20
 
 
 @lru_cache
