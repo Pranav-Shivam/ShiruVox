@@ -1,3 +1,30 @@
+# Base install (CPU-only, works cross-platform, used by docker-compose.voice.yml's
+# Linux container build): pip install -r requirements.txt
+#
+# GPU (CUDA) install for local (non-Docker) runs on a machine with an NVIDIA GPU,
+# e.g. this dev machine's RTX 4060 — Kokoro runs on PyTorch, so install the
+# CUDA build of torch BEFORE (or instead of) the CPU build pip would otherwise
+# resolve, in the same interpreter/venv that will run app.py:
+#
+#   pip install torch --index-url https://download.pytorch.org/whl/cu128
+#   pip install -r requirements.txt
+#
+# (cu128 = CUDA 12.8 wheels; check https://pytorch.org/get-started/locally/
+# for the current recommended index — any cu12x index works with a modern
+# driver since NVIDIA drivers are backward compatible within CUDA 12.x.)
+# Kokoro auto-selects CUDA when `torch.cuda.is_available()` is True — no env
+# vars needed, unlike the STT service.
+#
+# Verify GPU is actually used: `python -c "import torch; print(torch.cuda.is_available())"`
+# should print True, and `nvidia-smi` should show memory allocated by the
+# python/uvicorn process while the model is loaded.
+#
+# Known gotcha on Windows: if Smart App Control (Settings > Windows Security >
+# App & browser control) is Enforced, it can block loading torch's own
+# unsigned native DLLs (e.g. torch\lib\shm.dll) entirely — a WinError 4551
+# "An Application Control policy has blocked this file" at `import torch`,
+# independent of CPU vs GPU. See backend/services/stt/requirements.txt's
+# comment for the same issue and the fix (turning Smart App Control off).
 fastapi>=0.115
 uvicorn[standard]>=0.30
 kokoro>=0.9

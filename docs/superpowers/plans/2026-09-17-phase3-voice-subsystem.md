@@ -37,6 +37,22 @@
 
 ### Task 1: `VoiceSettings` fields, STT/TTS Docker containers, and their HTTP clients
 
+> **Correction note (2026-09-17, after this task shipped):** the "Docker for voice
+> models only" framing below was the resolved decision at the time this task was
+> executed, but was reversed later the same day per explicit user decision: on this
+> dev machine (RTX 4060, 8GB VRAM), Docker is real overhead for no benefit when the
+> GPU is already local (Windows GPU passthrough needs WSL2 + NVIDIA Container
+> Toolkit), and the STT container's old `device="cpu"` default left the GPU idle.
+> Local GPU-accelerated Python processes (`backend/scripts/start_voice_services.py`,
+> `STT_DEVICE=cuda`/`STT_COMPUTE_TYPE=float16`) are now the primary/recommended way
+> to run STT/TTS on this machine; `docker-compose.voice.yml` and the two
+> `Dockerfile`s below are kept as-is and remain a supported alternative (container
+> isolation, or a target machine without a preinstalled Python env), not deleted.
+> The code/steps below are left untouched as a historical record of what was
+> actually built in this task — see `docs/PROJECT_STATUS.md`'s Phase 3 section for
+> the current recommended path, including a live-verified Windows Smart App
+> Control blocker found while testing the local-process path on this machine.
+
 Establishes the "Docker for voice models only" infrastructure everything else calls into. Two new container images (`backend/services/stt`, `backend/services/tts`), each a minimal FastAPI wrapper around one shiru audio backend, plus `docker-compose.voice.yml` at the repo root, plus `httpx`-based clients the backend uses instead of ever importing `faster_whisper`/`kokoro` directly.
 
 **Files:**
