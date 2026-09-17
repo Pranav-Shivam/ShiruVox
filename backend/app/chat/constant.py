@@ -1,5 +1,3 @@
-SCHEMA_NAME = "public"
-CONVERSATIONS_TABLE = f"{SCHEMA_NAME}.shiruvox_conversations"
-MESSAGES_TABLE = f"{SCHEMA_NAME}.shiruvox_messages"
+from core.utils.tables import CONVERSATIONS_TABLE, MESSAGES_TABLE  # noqa: F401
 
 DEFAULT_PAGE_SIZE = 50

@@ -1,2 +1,1 @@
-SCHEMA_NAME = "public"
-VIDEOS_TABLE = f"{SCHEMA_NAME}.shiruvox_videos"
+from core.utils.tables import VIDEOS_TABLE  # noqa: F401

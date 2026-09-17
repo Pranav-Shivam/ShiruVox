@@ -1,5 +1,4 @@
-SCHEMA_NAME = "public"
-USERS_TABLE = f"{SCHEMA_NAME}.shiruvox_users"
+from core.utils.tables import USERS_TABLE  # noqa: F401
 
 DEFAULT_PAGE = 1
 DEFAULT_PAGE_SIZE = 20

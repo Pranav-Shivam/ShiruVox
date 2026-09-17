@@ -22,5 +22,7 @@ def test_apply_all_is_idempotent():
     apply_all()  # must not raise
 
     client = get_db_client()
-    _, rows = client.fetch("SELECT filename FROM public._migrations WHERE filename = %s", ["0001_create_users.sql"])
+    _, rows = client.fetch(
+        "SELECT filename FROM public.shiruvox_migrations WHERE filename = %s", ["0001_create_users.sql"]
+    )
     assert len(rows) == 1
