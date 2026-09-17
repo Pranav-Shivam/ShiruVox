@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
-const TOKEN_KEY = "shiruvox_token";
+import { TOKEN_KEY } from "../lib/api";
 
 type AuthContextValue = {
   token: string | null;
