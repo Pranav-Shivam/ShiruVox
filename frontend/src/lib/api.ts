@@ -329,6 +329,27 @@ export function getPageSummary(documentId: string, pageNumber: number) {
 }
 
 // ---------------------------------------------------------------------------
+// Video explanation (block by block)
+// ---------------------------------------------------------------------------
+
+export type VideoBlock = {
+  block_number: number;
+  start_seconds: number | null;
+  end_seconds: number | null;
+  explanation: string;
+  key_terms: string;
+};
+
+export type VideoBlocks = {
+  video_id: string;
+  blocks: VideoBlock[];
+};
+
+export function getVideoBlocks(videoId: string) {
+  return apiFetch<ApiResponse<VideoBlocks>>(`/youtube/${videoId}/blocks`);
+}
+
+// ---------------------------------------------------------------------------
 // Notes
 // ---------------------------------------------------------------------------
 

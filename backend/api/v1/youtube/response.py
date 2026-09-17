@@ -26,3 +26,20 @@ class VideoTranscriptResponse(BaseModel):
     chunks: list[TranscriptChunkResponse]
 
     model_config = {"from_attributes": True}
+
+
+class VideoBlockResponse(BaseModel):
+    block_number: int
+    start_seconds: Optional[float] = None
+    end_seconds: Optional[float] = None
+    explanation: str
+    key_terms: str
+
+    model_config = {"from_attributes": True}
+
+
+class VideoBlocksResponse(BaseModel):
+    video_id: str
+    blocks: list[VideoBlockResponse]
+
+    model_config = {"from_attributes": True}

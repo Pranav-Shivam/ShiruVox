@@ -1,11 +1,12 @@
-import re
 from typing import Optional
 
 from app.llm.base import ChatMessage
+from app.llm.explanation_format import parse_explanation_completion
 from app.llm.registry import get_provider
 from app.retrieval.repository import ChunkRepository
 from app.study.repository import PageSummaryRepository
 from app.study.schema import PageSummarySchema
+from core.config.settings import get_settings
 from core.utils.id import generate_id
 
 _PROMPT = (
@@ -16,15 +17,9 @@ _PROMPT = (
     "Page text:\n{page_text}"
 )
 
-_KEY_TERMS_MARKER = re.compile(r"KEY_TERMS:", re.IGNORECASE)
-
-
-def _parse_completion(text: str) -> tuple[str, str]:
-    match = _KEY_TERMS_MARKER.search(text)
-    if match is None:
-        return text.replace("EXPLANATION:", "").strip(), ""
-    explanation_part, key_terms_part = text[: match.start()], text[match.end():]
-    return explanation_part.replace("EXPLANATION:", "").strip(), key_terms_part.strip()
+# Backward-compat alias: this used to be a module-private function here; it now
+# lives in app.llm.explanation_format so app.youtube.service can share it too.
+_parse_completion = parse_explanation_completion
 
 
 class StudyService:
@@ -33,7 +28,7 @@ class StudyService:
         self._chunks = ChunkRepository()
 
     def get_or_generate(
-        self, client, document_id: str, page_number: int, provider_name: str = "ollama"
+        self, client, document_id: str, page_number: int, provider_name: Optional[str] = None
     ) -> Optional[PageSummarySchema]:
         cached = self._summaries.get(client, document_id, page_number)
         if cached is not None:
@@ -48,9 +43,10 @@ class StudyService:
         chunks = self._chunks.get_by_ids(client, [rows[0][0]])
         page_text = chunks[0].text
 
+        provider_name = provider_name or get_settings().llm_default_provider
         provider = get_provider(provider_name)
         completion = provider.complete([ChatMessage(role="user", content=_PROMPT.format(page_text=page_text))])
-        explanation, key_terms = _parse_completion(completion.text)
+        explanation, key_terms = parse_explanation_completion(completion.text)
 
         return self._summaries.insert(
             client, PageSummarySchema(id=generate_id(), document_id=document_id, page_number=page_number,

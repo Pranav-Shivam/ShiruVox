@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { ChatPanel } from "../components/ChatPanel";
+import { ExplanationPanel } from "../components/ExplanationPanel";
 import { Layout } from "../components/Layout";
 import { NotesPanel } from "../components/NotesPanel";
 import { StudyPanel } from "../components/StudyPanel";
@@ -9,7 +10,7 @@ import { TagsPanel } from "../components/TagsPanel";
 import { TranscriptPanel } from "../components/TranscriptPanel";
 import { getDocument, getVideo, type DocumentItem, type VideoItem } from "../lib/api";
 
-type Tab = "chat" | "notes" | "tags" | "study" | "transcript";
+type Tab = "chat" | "notes" | "tags" | "study" | "transcript" | "explanation";
 
 export function Workspace() {
   const { type, id } = useParams<{ type: string; id: string }>();
@@ -63,7 +64,7 @@ export function Workspace() {
         <div className="flex border-b border-gray-200 bg-white px-6">
           {(type === "document"
             ? (["chat", "notes", "tags", "study"] as Tab[])
-            : (["chat", "notes", "transcript"] as Tab[])
+            : (["chat", "notes", "transcript", "explanation"] as Tab[])
           ).map((t) => (
             <button
               key={t}
@@ -84,6 +85,7 @@ export function Workspace() {
           {tab === "tags" && type === "document" && <TagsPanel documentId={id} />}
           {tab === "study" && type === "document" && <StudyPanel documentId={id} pageCount={pageCount} />}
           {tab === "transcript" && type === "video" && <TranscriptPanel videoId={id} />}
+          {tab === "explanation" && type === "video" && <ExplanationPanel videoId={id} />}
         </div>
       </div>
     </Layout>

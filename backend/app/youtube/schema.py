@@ -16,3 +16,16 @@ class VideoSchema:
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
     deleted_at: Optional[datetime] = None
+
+
+@dataclass
+class VideoBlockSchema:
+    id: str
+    video_id: str
+    block_number: int
+    explanation: str
+    key_terms: str
+    start_seconds: Optional[float] = None
+    end_seconds: Optional[float] = None
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None

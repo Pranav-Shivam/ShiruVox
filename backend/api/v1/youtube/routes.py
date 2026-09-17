@@ -3,7 +3,13 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from api.v1.youtube.request import SubmitVideoRequest
-from api.v1.youtube.response import TranscriptChunkResponse, VideoResponse, VideoTranscriptResponse
+from api.v1.youtube.response import (
+    TranscriptChunkResponse,
+    VideoBlockResponse,
+    VideoBlocksResponse,
+    VideoResponse,
+    VideoTranscriptResponse,
+)
 from app.retrieval.repository import ChunkRepository
 from app.youtube.repository import VideoRepository
 from app.youtube.service import YouTubeService
@@ -79,6 +85,36 @@ def get_video_transcript(video_row_id: str, client: DBClient, user_id: CurrentUs
         ],
     )
     return ok(response, message="Transcript retrieved.")
+
+
+@router.get(
+    "/{video_row_id}/blocks",
+    response_model=ApiResponse[VideoBlocksResponse],
+    summary="Get a video's AI explanation, block by block",
+    description=(
+        "Returns the video's cached explanation blocks (each a semantically-coherent segment "
+        "of the transcript with its own full explanation and key terms), generating and "
+        "caching them on first request."
+    ),
+)
+def get_video_blocks(video_row_id: str, client: DBClient, user_id: CurrentUserId):
+    video = _videos.get_by_id(client, video_row_id)
+    if video is None or video.user_id != user_id:
+        raise not_found("Video not found.")
+    blocks = _service.generate_video_blocks(client, user_id, video_row_id)
+    return ok(
+        VideoBlocksResponse(
+            video_id=video_row_id,
+            blocks=[
+                VideoBlockResponse(
+                    block_number=b.block_number, start_seconds=b.start_seconds, end_seconds=b.end_seconds,
+                    explanation=b.explanation, key_terms=b.key_terms,
+                )
+                for b in blocks
+            ],
+        ),
+        message="Video explanation blocks retrieved.",
+    )
 
 
 @router.post(
