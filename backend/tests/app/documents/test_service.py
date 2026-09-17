@@ -34,7 +34,7 @@ def test_ingest_pdf_creates_document_and_chunks_per_page():
 
     # both pages became chunks with correct page numbers
     _, rows = client.fetch(
-        "SELECT id, page_number FROM public.chunks WHERE source_type='document' AND source_id=%s ORDER BY position",
+        "SELECT id, page_number FROM public.shiruvox_chunks WHERE source_type='document' AND source_id=%s ORDER BY position",
         [document.id],
     )
     assert len(rows) == 2
@@ -70,7 +70,7 @@ def test_ingest_pdf_page_count_reflects_real_total_pages_not_non_blank_chunks():
     assert document.page_count == 3
 
     _, rows = client.fetch(
-        "SELECT page_number FROM public.chunks WHERE source_type='document' AND source_id=%s ORDER BY position",
+        "SELECT page_number FROM public.shiruvox_chunks WHERE source_type='document' AND source_id=%s ORDER BY position",
         [document.id],
     )
     assert [row[0] for row in rows] == [1, 3]
@@ -115,7 +115,7 @@ def test_ingest_pdf_cleanup_removes_chroma_vectors_on_embedding_failure():
     assert document.status == "failed"
 
     _, rows = client.fetch(
-        "SELECT id FROM public.chunks WHERE source_type='document' AND source_id=%s",
+        "SELECT id FROM public.shiruvox_chunks WHERE source_type='document' AND source_id=%s",
         [document.id],
     )
     assert rows == []
@@ -143,7 +143,7 @@ def test_ingest_pdf_marks_failed_and_cleans_up_chunks_when_embedding_fails():
 
     # chunks that were inserted before the embed failure must not remain orphaned
     _, rows = client.fetch(
-        "SELECT id FROM public.chunks WHERE source_type='document' AND source_id=%s",
+        "SELECT id FROM public.shiruvox_chunks WHERE source_type='document' AND source_id=%s",
         [document.id],
     )
     assert rows == []

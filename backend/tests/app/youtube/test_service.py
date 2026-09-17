@@ -106,7 +106,7 @@ def test_ingest_url_marks_failed_and_cleans_up_chunks_when_embedding_fails():
 
     # chunks that were inserted before the embed failure must not remain orphaned
     _, rows = client.fetch(
-        "SELECT id FROM public.chunks WHERE source_type='video' AND source_id=%s",
+        "SELECT id FROM public.shiruvox_chunks WHERE source_type='video' AND source_id=%s",
         [video.id],
     )
     assert rows == []
@@ -138,7 +138,7 @@ def test_ingest_url_cleanup_removes_chroma_vectors_on_embedding_failure():
     assert video.status == "failed"
 
     _, rows = client.fetch(
-        "SELECT id FROM public.chunks WHERE source_type='video' AND source_id=%s",
+        "SELECT id FROM public.shiruvox_chunks WHERE source_type='video' AND source_id=%s",
         [video.id],
     )
     assert rows == []

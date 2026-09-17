@@ -27,7 +27,7 @@ async def test_add_turn_persists_to_short_term_and_postgres():
 
     assert len(manager.stm.recent()) == 1
     cols, rows = client.fetch(
-        "SELECT content FROM public.voice_turns WHERE user_id = %s", [user_id]
+        "SELECT content FROM public.shiruvox_voice_turns WHERE user_id = %s", [user_id]
     )
     assert len(rows) == 1
     assert rows[0][cols.index("content")] == "Hello there, this is a real test turn."

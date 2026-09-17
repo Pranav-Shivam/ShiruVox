@@ -1,5 +1,5 @@
 -- backend/migrations/0005_create_videos.sql
-CREATE TABLE IF NOT EXISTS public.videos (
+CREATE TABLE IF NOT EXISTS public.shiruvox_videos (
     id VARCHAR(32) PRIMARY KEY,
     user_id VARCHAR(32) NOT NULL,
     url VARCHAR(512) NOT NULL,
@@ -13,4 +13,4 @@ CREATE TABLE IF NOT EXISTS public.videos (
     deleted_at TIMESTAMPTZ
 );
 
-CREATE INDEX IF NOT EXISTS videos_user_idx ON public.videos (user_id);
+CREATE INDEX IF NOT EXISTS shiruvox_videos_user_idx ON public.shiruvox_videos (user_id);

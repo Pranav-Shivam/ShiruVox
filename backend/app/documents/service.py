@@ -61,7 +61,7 @@ class DocumentService:
     def _cleanup_orphaned_chunks(self, client, document_id: str, chunk_ids: Optional[list[str]] = None) -> None:
         try:
             client.execute(
-                "DELETE FROM public.chunks WHERE source_type='document' AND source_id=%s",
+                "DELETE FROM public.shiruvox_chunks WHERE source_type='document' AND source_id=%s",
                 [document_id],
             )
         except Exception:

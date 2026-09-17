@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS public.notes (
+CREATE TABLE IF NOT EXISTS public.shiruvox_notes (
     id VARCHAR(32) PRIMARY KEY,
     user_id VARCHAR(32) NOT NULL,
     source_type VARCHAR(16) NOT NULL,

@@ -1,5 +1,5 @@
 -- backend/migrations/0007_create_conversations.sql
-CREATE TABLE IF NOT EXISTS public.conversations (
+CREATE TABLE IF NOT EXISTS public.shiruvox_conversations (
     id VARCHAR(32) PRIMARY KEY,
     user_id VARCHAR(32) NOT NULL,
     source_type VARCHAR(16) NOT NULL,
@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS public.conversations (
     UNIQUE (user_id, source_type, source_id)
 );
 
-CREATE TABLE IF NOT EXISTS public.messages (
+CREATE TABLE IF NOT EXISTS public.shiruvox_messages (
     id VARCHAR(32) PRIMARY KEY,
-    conversation_id VARCHAR(32) NOT NULL REFERENCES public.conversations(id),
+    conversation_id VARCHAR(32) NOT NULL REFERENCES public.shiruvox_conversations(id),
     role VARCHAR(16) NOT NULL,
     persona_id VARCHAR(32),
     content TEXT NOT NULL,
@@ -23,4 +23,4 @@ CREATE TABLE IF NOT EXISTS public.messages (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS messages_conversation_idx ON public.messages (conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS shiruvox_messages_conversation_idx ON public.shiruvox_messages (conversation_id, created_at);

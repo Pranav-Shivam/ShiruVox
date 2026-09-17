@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS public.chunks (
+CREATE TABLE IF NOT EXISTS public.shiruvox_chunks (
     id VARCHAR(32) PRIMARY KEY,
     source_type VARCHAR(16) NOT NULL,
     source_id VARCHAR(32) NOT NULL,
@@ -14,5 +14,5 @@ CREATE TABLE IF NOT EXISTS public.chunks (
     deleted_at TIMESTAMPTZ
 );
 
-CREATE INDEX IF NOT EXISTS chunks_search_vector_idx ON public.chunks USING GIN (search_vector);
-CREATE INDEX IF NOT EXISTS chunks_source_idx ON public.chunks (source_type, source_id);
+CREATE INDEX IF NOT EXISTS shiruvox_chunks_search_vector_idx ON public.shiruvox_chunks USING GIN (search_vector);
+CREATE INDEX IF NOT EXISTS shiruvox_chunks_source_idx ON public.shiruvox_chunks (source_type, source_id);

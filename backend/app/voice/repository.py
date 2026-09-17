@@ -1,8 +1,8 @@
 from app.voice.schema import VoiceFactSchema, VoiceTurnSchema
 from core.utils.id import generate_id
 
-VOICE_TURNS_TABLE = "public.voice_turns"
-VOICE_FACTS_TABLE = "public.voice_facts"
+VOICE_TURNS_TABLE = "public.shiruvox_voice_turns"
+VOICE_FACTS_TABLE = "public.shiruvox_voice_facts"
 
 
 def _dict_to_turn(r: dict) -> VoiceTurnSchema:

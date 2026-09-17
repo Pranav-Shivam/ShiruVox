@@ -7,7 +7,7 @@ def test_apply_all_creates_users_table():
 
     client = get_db_client()
     cols, rows = client.fetch(
-        "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'users'"
+        "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'shiruvox_users'"
     )
     column_names = {row[0] for row in rows}
 

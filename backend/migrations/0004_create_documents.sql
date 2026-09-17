@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS public.documents (
+CREATE TABLE IF NOT EXISTS public.shiruvox_documents (
     id VARCHAR(32) PRIMARY KEY,
     user_id VARCHAR(32) NOT NULL,
     title VARCHAR(255) NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS public.documents (
     deleted_at TIMESTAMPTZ
 );
 
-CREATE TABLE IF NOT EXISTS public.tags (
+CREATE TABLE IF NOT EXISTS public.shiruvox_tags (
     id VARCHAR(32) PRIMARY KEY,
     user_id VARCHAR(32) NOT NULL,
     name VARCHAR(100) NOT NULL,
@@ -21,10 +21,10 @@ CREATE TABLE IF NOT EXISTS public.tags (
     UNIQUE (user_id, name)
 );
 
-CREATE TABLE IF NOT EXISTS public.document_tags (
-    document_id VARCHAR(32) NOT NULL REFERENCES public.documents(id),
-    tag_id VARCHAR(32) NOT NULL REFERENCES public.tags(id),
+CREATE TABLE IF NOT EXISTS public.shiruvox_document_tags (
+    document_id VARCHAR(32) NOT NULL REFERENCES public.shiruvox_documents(id),
+    tag_id VARCHAR(32) NOT NULL REFERENCES public.shiruvox_tags(id),
     PRIMARY KEY (document_id, tag_id)
 );
 
-CREATE INDEX IF NOT EXISTS documents_user_idx ON public.documents (user_id);
+CREATE INDEX IF NOT EXISTS shiruvox_documents_user_idx ON public.shiruvox_documents (user_id);

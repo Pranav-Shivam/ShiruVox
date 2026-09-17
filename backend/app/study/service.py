@@ -40,7 +40,7 @@ class StudyService:
             return cached
 
         _, rows = client.fetch(
-            "SELECT id FROM public.chunks WHERE source_type='document' AND source_id=%s AND page_number=%s AND deleted_at IS NULL",
+            "SELECT id FROM public.shiruvox_chunks WHERE source_type='document' AND source_id=%s AND page_number=%s AND deleted_at IS NULL",
             [document_id, page_number],
         )
         if not rows:

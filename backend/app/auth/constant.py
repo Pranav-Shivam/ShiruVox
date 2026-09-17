@@ -1,5 +1,5 @@
 SCHEMA_NAME = "public"
-USERS_TABLE = f"{SCHEMA_NAME}.users"
+USERS_TABLE = f"{SCHEMA_NAME}.shiruvox_users"
 
 DEFAULT_PAGE = 1
 DEFAULT_PAGE_SIZE = 20

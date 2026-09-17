@@ -26,18 +26,18 @@ def _cleanup_users_table():
     # the FK order (document_tags/page_summaries -> documents/tags) without
     # having to hand-sequence individual statements.
     tables = [
-        "public.chunks",
-        "public.page_summaries",
-        "public.document_tags",
-        "public.documents",
-        "public.tags",
-        "public.videos",
-        "public.conversations",
-        "public.messages",
-        "public.notes",
-        "public.voice_turns",
-        "public.voice_facts",
-        "public.users",
+        "public.shiruvox_chunks",
+        "public.shiruvox_page_summaries",
+        "public.shiruvox_document_tags",
+        "public.shiruvox_documents",
+        "public.shiruvox_tags",
+        "public.shiruvox_videos",
+        "public.shiruvox_conversations",
+        "public.shiruvox_messages",
+        "public.shiruvox_notes",
+        "public.shiruvox_voice_turns",
+        "public.shiruvox_voice_facts",
+        "public.shiruvox_users",
     ]
     existing = []
     for table in tables:
