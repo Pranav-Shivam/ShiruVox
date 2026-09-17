@@ -78,6 +78,7 @@ export function Workspace() {
           {tab === "chat" && <ChatPanel sourceType={type} sourceId={id} />}
           {tab === "notes" && <NotesPanel sourceType={type} sourceId={id} />}
           {tab === "tags" && type === "document" && <TagsPanel documentId={id} />}
+          {tab === "study" && type === "document" && <StudyPanel documentId={id} pageCount={pageCount} />}
         </div>
       </div>
     </Layout>
