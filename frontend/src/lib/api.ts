@@ -150,6 +150,21 @@ export function deleteVideo(videoId: string) {
   });
 }
 
+export type TranscriptChunkItem = {
+  position: number;
+  timestamp_seconds: number | null;
+  text: string;
+};
+
+export type VideoTranscriptItem = {
+  video_id: string;
+  chunks: TranscriptChunkItem[];
+};
+
+export function getVideoTranscript(videoId: string) {
+  return apiFetch<ApiResponse<VideoTranscriptItem>>(`/youtube/${videoId}/transcript`);
+}
+
 // ---------------------------------------------------------------------------
 // Chat
 // ---------------------------------------------------------------------------

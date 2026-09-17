@@ -6,9 +6,10 @@ import { Layout } from "../components/Layout";
 import { NotesPanel } from "../components/NotesPanel";
 import { StudyPanel } from "../components/StudyPanel";
 import { TagsPanel } from "../components/TagsPanel";
+import { TranscriptPanel } from "../components/TranscriptPanel";
 import { getDocument, getVideo, type DocumentItem, type VideoItem } from "../lib/api";
 
-type Tab = "chat" | "notes" | "tags" | "study";
+type Tab = "chat" | "notes" | "tags" | "study" | "transcript";
 
 export function Workspace() {
   const { type, id } = useParams<{ type: string; id: string }>();
@@ -60,7 +61,10 @@ export function Workspace() {
         </div>
 
         <div className="flex border-b border-gray-200 bg-white px-6">
-          {(type === "document" ? (["chat", "notes", "tags", "study"] as Tab[]) : (["chat", "notes"] as Tab[])).map((t) => (
+          {(type === "document"
+            ? (["chat", "notes", "tags", "study"] as Tab[])
+            : (["chat", "notes", "transcript"] as Tab[])
+          ).map((t) => (
             <button
               key={t}
               type="button"
@@ -79,6 +83,7 @@ export function Workspace() {
           {tab === "notes" && <NotesPanel sourceType={type} sourceId={id} />}
           {tab === "tags" && type === "document" && <TagsPanel documentId={id} />}
           {tab === "study" && type === "document" && <StudyPanel documentId={id} pageCount={pageCount} />}
+          {tab === "transcript" && type === "video" && <TranscriptPanel videoId={id} />}
         </div>
       </div>
     </Layout>

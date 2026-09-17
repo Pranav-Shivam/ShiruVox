@@ -38,6 +38,15 @@ class ChunkRepository:
                  c.text, c.text, c.created_by, c.updated_by],
             )
 
+    def list_by_source(self, client, source_type: str, source_id: str) -> list[ChunkSchema]:
+        sql = f"""
+            SELECT * FROM {CHUNKS_TABLE}
+            WHERE source_type = %s AND source_id = %s AND deleted_at IS NULL
+            ORDER BY position ASC
+        """
+        cols, rows = client.fetch(sql, [source_type, source_id])
+        return [_dict_to_chunk(_row_to_dict(cols, row)) for row in rows]
+
     def get_by_ids(self, client, ids: list[str]) -> list[ChunkSchema]:
         if not ids:
             return []

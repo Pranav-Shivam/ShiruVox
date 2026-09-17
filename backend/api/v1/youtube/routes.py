@@ -3,7 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 
 from api.v1.youtube.request import SubmitVideoRequest
-from api.v1.youtube.response import VideoResponse
+from api.v1.youtube.response import TranscriptChunkResponse, VideoResponse, VideoTranscriptResponse
+from app.retrieval.repository import ChunkRepository
 from app.youtube.repository import VideoRepository
 from app.youtube.service import YouTubeService
 from core.db import get_db_client
@@ -13,6 +14,7 @@ from core.utils.api_status_mapping import ApiResponse, created, no_content, not_
 router = APIRouter(tags=["YouTube"])
 _service = YouTubeService()
 _videos = VideoRepository()
+_chunks = ChunkRepository()
 DBClient = Annotated[object, Depends(get_db_client)]
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
 
@@ -56,6 +58,27 @@ def get_video(video_row_id: str, client: DBClient, user_id: CurrentUserId):
     if video is None or video.user_id != user_id:
         raise not_found("Video not found.")
     return ok(_to_response(video), message="Video retrieved.")
+
+
+@router.get(
+    "/{video_row_id}/transcript",
+    response_model=ApiResponse[VideoTranscriptResponse],
+    summary="Get a video's full transcript",
+    description="Returns the video's ingested transcript chunks in order.",
+)
+def get_video_transcript(video_row_id: str, client: DBClient, user_id: CurrentUserId):
+    video = _videos.get_by_id(client, video_row_id)
+    if video is None or video.user_id != user_id:
+        raise not_found("Video not found.")
+    chunks = _chunks.list_by_source(client, "video", video_row_id)
+    response = VideoTranscriptResponse(
+        video_id=video_row_id,
+        chunks=[
+            TranscriptChunkResponse(position=c.position, timestamp_seconds=c.timestamp_seconds, text=c.text)
+            for c in chunks
+        ],
+    )
+    return ok(response, message="Transcript retrieved.")
 
 
 @router.delete(
