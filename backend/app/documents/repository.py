@@ -12,7 +12,7 @@ def _row_to_dict(cols: list[str], row: tuple) -> dict:
 def _dict_to_document(r: dict) -> DocumentSchema:
     return DocumentSchema(
         id=r["id"], user_id=r["user_id"], title=r["title"], filename=r["filename"],
-        page_count=r.get("page_count"), status=r["status"],
+        page_count=r.get("page_count"), status=r["status"], storage_path=r.get("storage_path"),
         created_by=r.get("created_by"), updated_by=r.get("updated_by"),
         created_at=r.get("created_at"), updated_at=r.get("updated_at"), deleted_at=r.get("deleted_at"),
     )
@@ -25,9 +25,11 @@ def _dict_to_tag(r: dict) -> TagSchema:
 class DocumentRepository:
     def insert(self, client, doc: DocumentSchema) -> DocumentSchema:
         client.execute(
-            f"""INSERT INTO {DOCUMENTS_TABLE} (id, user_id, title, filename, status, created_by, updated_by)
-                VALUES (%s, %s, %s, %s, %s, %s, %s)""",
-            [doc.id, doc.user_id, doc.title, doc.filename, doc.status, doc.created_by, doc.updated_by],
+            f"""INSERT INTO {DOCUMENTS_TABLE}
+                (id, user_id, title, filename, status, storage_path, created_by, updated_by)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+            [doc.id, doc.user_id, doc.title, doc.filename, doc.status, doc.storage_path,
+             doc.created_by, doc.updated_by],
         )
         return self.get_by_id(client, doc.id)
 
@@ -47,6 +49,12 @@ class DocumentRepository:
         client.execute(
             f"UPDATE {DOCUMENTS_TABLE} SET status = %s, page_count = COALESCE(%s, page_count), updated_at = now() WHERE id = %s",
             [status, page_count, id],
+        )
+
+    def update_storage_path(self, client, id: str, storage_path: str) -> None:
+        client.execute(
+            f"UPDATE {DOCUMENTS_TABLE} SET storage_path = %s, updated_at = now() WHERE id = %s",
+            [storage_path, id],
         )
 
     def soft_delete(self, client, id: str) -> None:

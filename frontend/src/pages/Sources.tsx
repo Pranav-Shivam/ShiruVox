@@ -7,6 +7,8 @@ import {
   deleteVideo,
   listDocuments,
   listVideos,
+  refreshDocument,
+  refreshVideo,
   submitVideo,
   uploadDocument,
   type DocumentItem,
@@ -32,6 +34,7 @@ export function Sources() {
   const [videoUrl, setVideoUrl] = useState("");
   const [submittingVideo, setSubmittingVideo] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [refreshingId, setRefreshingId] = useState<string | null>(null);
 
   async function refresh() {
     setLoading(true);
@@ -99,6 +102,23 @@ export function Sources() {
       setError(err instanceof Error ? err.message : "Failed to delete source.");
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function handleRefresh(row: SourceRow) {
+    setRefreshingId(row.id);
+    setError(null);
+    try {
+      if (row.type === "document") {
+        await refreshDocument(row.id);
+      } else {
+        await refreshVideo(row.id);
+      }
+      await refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to refresh source.");
+    } finally {
+      setRefreshingId(null);
     }
   }
 
@@ -182,8 +202,16 @@ export function Sources() {
                   </Link>
                   <button
                     type="button"
+                    onClick={() => handleRefresh(row)}
+                    disabled={refreshingId === row.id || deletingId === row.id}
+                    className="ml-3 flex-shrink-0 rounded-md px-2 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                  >
+                    {refreshingId === row.id ? "Refreshing..." : "Refresh"}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleDelete(row)}
-                    disabled={deletingId === row.id}
+                    disabled={deletingId === row.id || refreshingId === row.id}
                     className="ml-3 flex-shrink-0 rounded-md px-2 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                   >
                     {deletingId === row.id ? "Deleting..." : "Delete"}

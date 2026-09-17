@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Optional
 
 import pymupdf
@@ -7,6 +8,7 @@ from app.documents.schema import DocumentSchema
 from app.retrieval.repository import ChunkRepository
 from app.retrieval.schema import ChunkSchema
 from app.vectorstore.store import VectorStore
+from core.config.settings import get_settings
 from core.utils.api_status_mapping import not_found
 from core.utils.id import generate_id
 from core.utils.tables import (
@@ -19,6 +21,12 @@ from core.utils.tables import (
 )
 
 
+class DocumentStorageMissingError(Exception):
+    """Raised when a document has no PDF saved on disk (it was uploaded before
+    file storage existed) and a refresh is requested -- there is nothing to
+    re-process it from."""
+
+
 class DocumentService:
     def __init__(self) -> None:
         self._documents = DocumentRepository()
@@ -29,6 +37,70 @@ class DocumentService:
             client, DocumentSchema(id=generate_id(), user_id=user_id, title=filename, filename=filename)
         )
 
+        storage_dir = Path(get_settings().document_storage_dir)
+        storage_path = storage_dir / f"{document.id}.pdf"
+        try:
+            storage_dir.mkdir(parents=True, exist_ok=True)
+            storage_path.write_bytes(pdf_bytes)
+        except Exception:
+            self._documents.update_status(client, document.id, "failed")
+            return self._documents.get_by_id(client, document.id)
+
+        self._documents.update_storage_path(client, document.id, str(storage_path))
+        document = self._documents.get_by_id(client, document.id)
+
+        return self._process_and_index(client, document, pdf_bytes)
+
+    def refresh_document(self, client, user_id: str, document_id: str) -> DocumentSchema:
+        document = self._documents.get_by_id(client, document_id)
+        if document is None or document.user_id != user_id:
+            raise not_found("Document not found.")
+
+        if not document.storage_path or not Path(document.storage_path).exists():
+            raise DocumentStorageMissingError(
+                "This document was uploaded before file storage existed, so its original PDF "
+                "was never saved and can't be re-processed. Please re-upload it to enable refresh."
+            )
+
+        pdf_bytes = Path(document.storage_path).read_bytes()
+
+        # Study cache (page summaries) is derived from page content, which can
+        # change on re-extraction, so it must be invalidated. Notes, tags, and
+        # conversations are user-authored/independent of content and must survive.
+        self._delete_chunks(client, document_id)
+        client.execute(f"DELETE FROM {PAGE_SUMMARIES_TABLE} WHERE document_id=%s", [document_id])
+
+        self._documents.update_status(client, document_id, "processing")
+        document = self._documents.get_by_id(client, document_id)
+
+        return self._process_and_index(client, document, pdf_bytes)
+
+    def delete_document(self, client, user_id: str, document_id: str) -> DocumentSchema:
+        document = self._documents.get_by_id(client, document_id)
+        if document is None or document.user_id != user_id:
+            raise not_found("Document not found.")
+
+        self._delete_chunks(client, document_id)
+
+        client.execute(f"DELETE FROM {DOCUMENT_TAGS_TABLE} WHERE document_id=%s", [document_id])
+
+        _, conversation_rows = client.fetch(
+            f"SELECT id FROM {CONVERSATIONS_TABLE} WHERE source_type='document' AND source_id=%s",
+            [document_id],
+        )
+        for (conversation_id,) in conversation_rows:
+            client.execute(f"DELETE FROM {MESSAGES_TABLE} WHERE conversation_id=%s", [conversation_id])
+        client.execute(
+            f"DELETE FROM {CONVERSATIONS_TABLE} WHERE source_type='document' AND source_id=%s", [document_id]
+        )
+
+        client.execute(f"DELETE FROM {NOTES_TABLE} WHERE source_type='document' AND source_id=%s", [document_id])
+        client.execute(f"DELETE FROM {PAGE_SUMMARIES_TABLE} WHERE document_id=%s", [document_id])
+
+        self._documents.soft_delete(client, document_id)
+        return document
+
+    def _process_and_index(self, client, document: DocumentSchema, pdf_bytes: bytes) -> DocumentSchema:
         try:
             pages, total_page_count = self._extract_pages(pdf_bytes)
         except Exception:
@@ -67,11 +139,7 @@ class DocumentService:
         self._documents.update_status(client, document.id, "ready", page_count=total_page_count)
         return self._documents.get_by_id(client, document.id)
 
-    def delete_document(self, client, user_id: str, document_id: str) -> DocumentSchema:
-        document = self._documents.get_by_id(client, document_id)
-        if document is None or document.user_id != user_id:
-            raise not_found("Document not found.")
-
+    def _delete_chunks(self, client, document_id: str) -> None:
         cols, rows = client.fetch(
             f"SELECT id FROM {CHUNKS_TABLE} WHERE source_type='document' AND source_id=%s",
             [document_id],
@@ -83,24 +151,6 @@ class DocumentService:
                 VectorStore(source_id=f"document_{document_id}").delete(ids=chunk_ids)
             except Exception:
                 pass
-
-        client.execute(f"DELETE FROM {DOCUMENT_TAGS_TABLE} WHERE document_id=%s", [document_id])
-
-        _, conversation_rows = client.fetch(
-            f"SELECT id FROM {CONVERSATIONS_TABLE} WHERE source_type='document' AND source_id=%s",
-            [document_id],
-        )
-        for (conversation_id,) in conversation_rows:
-            client.execute(f"DELETE FROM {MESSAGES_TABLE} WHERE conversation_id=%s", [conversation_id])
-        client.execute(
-            f"DELETE FROM {CONVERSATIONS_TABLE} WHERE source_type='document' AND source_id=%s", [document_id]
-        )
-
-        client.execute(f"DELETE FROM {NOTES_TABLE} WHERE source_type='document' AND source_id=%s", [document_id])
-        client.execute(f"DELETE FROM {PAGE_SUMMARIES_TABLE} WHERE document_id=%s", [document_id])
-
-        self._documents.soft_delete(client, document_id)
-        return document
 
     def _cleanup_orphaned_chunks(self, client, document_id: str, chunk_ids: Optional[list[str]] = None) -> None:
         try:

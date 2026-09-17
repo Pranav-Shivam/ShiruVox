@@ -5,10 +5,10 @@ from fastapi import APIRouter, Depends, UploadFile
 from api.v1.documents.request import AssignTagRequest
 from api.v1.documents.response import DocumentResponse, DocumentTagsResponse
 from app.documents.repository import DocumentRepository, TagRepository
-from app.documents.service import DocumentService
+from app.documents.service import DocumentService, DocumentStorageMissingError
 from core.db import get_db_client
 from core.security import get_current_user_id
-from core.utils.api_status_mapping import ApiResponse, created, no_content, not_found, ok
+from core.utils.api_status_mapping import ApiResponse, bad_request, created, no_content, not_found, ok
 
 router = APIRouter(tags=["Documents"])
 _service = DocumentService()
@@ -86,6 +86,27 @@ def delete_document(document_id: str, client: DBClient, user_id: CurrentUserId):
         raise not_found("Document not found.")
     _service.delete_document(client, user_id, document_id)
     return no_content(message="Document deleted.")
+
+
+@router.post(
+    "/{document_id}/refresh",
+    response_model=ApiResponse[DocumentResponse],
+    summary="Refresh a document",
+    description=(
+        "Re-runs ingestion from the originally uploaded PDF, replacing this document's "
+        "chunks and embeddings, without deleting the document itself."
+    ),
+)
+def refresh_document(document_id: str, client: DBClient, user_id: CurrentUserId):
+    doc = _documents.get_by_id(client, document_id)
+    if doc is None or doc.user_id != user_id:
+        raise not_found("Document not found.")
+    try:
+        document = _service.refresh_document(client, user_id, document_id)
+    except DocumentStorageMissingError as exc:
+        raise bad_request(str(exc))
+    message = "Document refreshed, but processing failed." if document.status == "failed" else "Document refreshed."
+    return ok(_to_response(document), message=message)
 
 
 @router.post(

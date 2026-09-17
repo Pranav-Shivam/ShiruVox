@@ -81,6 +81,24 @@ def get_video_transcript(video_row_id: str, client: DBClient, user_id: CurrentUs
     return ok(response, message="Transcript retrieved.")
 
 
+@router.post(
+    "/{video_row_id}/refresh",
+    response_model=ApiResponse[VideoResponse],
+    summary="Refresh a video",
+    description=(
+        "Re-fetches the video's transcript from its stored URL, replacing this video's "
+        "chunks and embeddings, without deleting the video itself."
+    ),
+)
+def refresh_video(video_row_id: str, client: DBClient, user_id: CurrentUserId):
+    video = _videos.get_by_id(client, video_row_id)
+    if video is None or video.user_id != user_id:
+        raise not_found("Video not found.")
+    video = _service.refresh_video(client, user_id, video_row_id)
+    message = "Video refreshed, but processing failed." if video.status == "failed" else "Video refreshed."
+    return ok(_to_response(video), message=message)
+
+
 @router.delete(
     "/{video_row_id}",
     response_model=ApiResponse,

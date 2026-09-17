@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     embedding_openai_model: str = "text-embedding-3-small"
     embedding_gemini_model: str = "gemini-embedding-001"
     chroma_persist_dir: str = "./data/chroma"
+    document_storage_dir: str = "./data/uploads"
     stt_service_url: str = Field(default="http://localhost:8101", validation_alias="SHIRUVOX_STT_SERVICE_URL")
     tts_service_url: str = Field(default="http://localhost:8102", validation_alias="SHIRUVOX_TTS_SERVICE_URL")
     youtube_whisper_fallback_enabled: bool = Field(

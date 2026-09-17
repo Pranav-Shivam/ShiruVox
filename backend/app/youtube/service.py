@@ -77,6 +77,22 @@ class YouTubeService:
             client, VideoSchema(id=generate_id(), user_id=user_id, url=url, video_id=video_id)
         )
 
+        return self._process_and_index(client, video)
+
+    def refresh_video(self, client, user_id: str, video_id: str) -> VideoSchema:
+        video = self._videos.get_by_id(client, video_id)
+        if video is None or video.user_id != user_id:
+            raise not_found("Video not found.")
+
+        self._delete_chunks(client, video_id)
+
+        self._videos.update_status(client, video_id, "processing")
+        video = self._videos.get_by_id(client, video_id)
+
+        return self._process_and_index(client, video)
+
+    def _process_and_index(self, client, video: VideoSchema) -> VideoSchema:
+        video_id = video.video_id
         try:
             transcript = YouTubeTranscriptApi().fetch(video_id)
             windows = _group_into_windows(list(transcript))
@@ -134,17 +150,7 @@ class YouTubeService:
         if video is None or video.user_id != user_id:
             raise not_found("Video not found.")
 
-        cols, rows = client.fetch(
-            f"SELECT id FROM {CHUNKS_TABLE} WHERE source_type='video' AND source_id=%s",
-            [video_id],
-        )
-        chunk_ids = [row[0] for row in rows]
-        client.execute(f"DELETE FROM {CHUNKS_TABLE} WHERE source_type='video' AND source_id=%s", [video_id])
-        if chunk_ids:
-            try:
-                VectorStore(source_id=f"video_{video_id}").delete(ids=chunk_ids)
-            except Exception:
-                pass
+        self._delete_chunks(client, video_id)
 
         _, conversation_rows = client.fetch(
             f"SELECT id FROM {CONVERSATIONS_TABLE} WHERE source_type='video' AND source_id=%s",
@@ -222,6 +228,19 @@ class YouTubeService:
                 chunk_index = index // _WHISPER_BYTES_PER_WINDOW
                 windows.append((chunk_index * float(_WHISPER_WINDOW_SECONDS), text))
         return windows
+
+    def _delete_chunks(self, client, video_id: str) -> None:
+        cols, rows = client.fetch(
+            f"SELECT id FROM {CHUNKS_TABLE} WHERE source_type='video' AND source_id=%s",
+            [video_id],
+        )
+        chunk_ids = [row[0] for row in rows]
+        client.execute(f"DELETE FROM {CHUNKS_TABLE} WHERE source_type='video' AND source_id=%s", [video_id])
+        if chunk_ids:
+            try:
+                VectorStore(source_id=f"video_{video_id}").delete(ids=chunk_ids)
+            except Exception:
+                pass
 
     def _cleanup_orphaned_chunks(self, client, video_id: str, chunk_ids: Optional[list[str]] = None) -> None:
         try:
