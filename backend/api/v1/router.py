@@ -8,6 +8,7 @@ from api.v1.notes.routes import router as notes_router
 from api.v1.retrieval.routes import router as retrieval_router
 from api.v1.search.routes import router as search_router
 from api.v1.study.routes import router as study_router
+from api.v1.voice.routes import router as voice_router
 from api.v1.youtube.routes import router as youtube_router
 
 api_router = APIRouter()
@@ -20,3 +21,4 @@ api_router.include_router(study_router, prefix="/study")
 api_router.include_router(chat_router, prefix="/chat")
 api_router.include_router(notes_router, prefix="/notes")
 api_router.include_router(search_router, prefix="/search")
+api_router.include_router(voice_router, prefix="/voice")
