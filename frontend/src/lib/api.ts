@@ -189,6 +189,7 @@ export type SendMessagePayload = {
   persona_id?: string | null;
   page_number?: number | null;
   page_window?: number | null;
+  provider?: string | null;
 };
 
 /**
@@ -225,6 +226,7 @@ export type DualLearnerPayload = {
   user_message?: string | null;
   page_number?: number | null;
   page_window?: number | null;
+  provider?: string | null;
 };
 
 export type DualLearnerFrame = { persona: string; delta: string };

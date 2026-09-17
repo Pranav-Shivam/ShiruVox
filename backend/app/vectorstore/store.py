@@ -2,7 +2,7 @@ from typing import Optional
 
 import chromadb
 
-from app.vectorstore.embedding import OllamaEmbeddingFunction
+from app.vectorstore.embedding import get_embedding_function
 from core.config import get_settings
 
 _client: Optional[chromadb.ClientAPI] = None
@@ -25,7 +25,7 @@ class VectorStore:
         client = get_chroma_client()
         self._collection = client.get_or_create_collection(
             name=f"source_{source_id}",
-            embedding_function=OllamaEmbeddingFunction(model=get_settings().embedding_model),
+            embedding_function=get_embedding_function(),
         )
 
     def add(self, ids: list[str], documents: list[str], metadatas: Optional[list[dict]] = None) -> None:

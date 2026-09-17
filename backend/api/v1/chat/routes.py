@@ -1,5 +1,5 @@
 import json
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, Response
 from fastapi.responses import StreamingResponse
@@ -11,9 +11,10 @@ from app.chat.service import ChatService
 from app.documents.repository import DocumentRepository
 from app.retrieval.enum import SourceType
 from app.youtube.repository import VideoRepository
+from core.config import get_settings
 from core.db import get_db_client
 from core.security import get_current_user_id
-from core.utils.api_status_mapping import ApiResponse, not_found, ok
+from core.utils.api_status_mapping import ApiResponse, bad_request, not_found, ok
 
 router = APIRouter(tags=["Chat"])
 _service = ChatService()
@@ -23,6 +24,16 @@ _documents = DocumentRepository()
 _videos = VideoRepository()
 DBClient = Annotated[object, Depends(get_db_client)]
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+
+_VALID_PROVIDERS = {"openai", "anthropic", "gemini", "ollama"}
+
+
+def _resolve_provider(provider: Optional[str]) -> str:
+    if provider is None:
+        return get_settings().llm_default_provider
+    if provider not in _VALID_PROVIDERS:
+        raise bad_request(f"Unknown LLM provider: {provider}")
+    return provider
 
 
 def _assert_owns_source(client, user_id: str, source_type: SourceType, source_id: str) -> None:
@@ -52,11 +63,13 @@ def _assert_owns_source(client, user_id: str, source_type: SourceType, source_id
 )
 def send_message(source_type: SourceType, source_id: str, payload: SendMessageRequest, client: DBClient, user_id: CurrentUserId):
     _assert_owns_source(client, user_id, source_type, source_id)
+    provider_name = _resolve_provider(payload.provider)
 
     def event_stream():
         for chunk in _service.send_message(
             client, user_id, source_type.value, source_id, payload.content,
             persona_id=payload.persona_id, page_number=payload.page_number, page_window=payload.page_window,
+            provider_name=provider_name,
         ):
             yield chunk
     return StreamingResponse(event_stream(), media_type="text/event-stream")
@@ -69,11 +82,13 @@ def send_message(source_type: SourceType, source_id: str, payload: SendMessageRe
 )
 def dual_learner(source_type: SourceType, source_id: str, payload: DualLearnerRequest, client: DBClient, user_id: CurrentUserId):
     _assert_owns_source(client, user_id, source_type, source_id)
+    provider_name = _resolve_provider(payload.provider)
 
     def event_stream():
         for persona_id, text_chunk in _service.dual_learner_turn(
             client, user_id, source_type.value, source_id, user_message=payload.user_message,
             page_number=payload.page_number, page_window=payload.page_window,
+            provider_name=provider_name,
         ):
             yield f"data: {json.dumps({'persona': persona_id, 'delta': text_chunk})}\n\n"
     return StreamingResponse(event_stream(), media_type="text/event-stream")

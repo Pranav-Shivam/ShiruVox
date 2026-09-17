@@ -6,6 +6,7 @@ from app.chat.schema import MessageSchema
 from app.llm.base import ChatMessage, LLMError
 from app.llm.registry import get_provider
 from app.retrieval.service import RetrievalService
+from core.config import get_settings
 from core.utils.id import generate_id
 
 HISTORY_LIMIT = 10
@@ -27,8 +28,9 @@ class ChatService:
         persona_id: Optional[str] = None,
         page_number: Optional[int] = None,
         page_window: Optional[int] = None,
-        provider_name: str = "ollama",
+        provider_name: Optional[str] = None,
     ) -> Iterator[str]:
+        provider_name = provider_name or get_settings().llm_default_provider
         conversation = self._conversations.get_or_create(client, user_id, source_type, source_id)
         self._messages.insert(
             client, MessageSchema(id=generate_id(), conversation_id=conversation.id, role="user", content=content)
@@ -96,8 +98,9 @@ class ChatService:
         persona_b: str = "marcus",
         page_number: Optional[int] = None,
         page_window: Optional[int] = None,
-        provider_name: str = "ollama",
+        provider_name: Optional[str] = None,
     ) -> Iterator[tuple[str, str]]:
+        provider_name = provider_name or get_settings().llm_default_provider
         conversation = self._conversations.get_or_create(client, user_id, source_type, source_id)
 
         if user_message:

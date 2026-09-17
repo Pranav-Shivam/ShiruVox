@@ -59,6 +59,7 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
 
   const [dualMode, setDualMode] = useState(false);
   const [personaId, setPersonaId] = useState<string>("");
+  const [provider, setProvider] = useState<string>("openai");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -111,7 +112,7 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
     ]);
 
     try {
-      await streamChatMessage(sourceType, sourceId, { content, persona_id: personaId || null }, (chunk) => {
+      await streamChatMessage(sourceType, sourceId, { content, persona_id: personaId || null, provider }, (chunk) => {
         setStreamingSingle((prev) => (prev ?? "") + chunk);
       });
     } catch (err) {
@@ -140,7 +141,7 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
     }
 
     try {
-      await streamDualLearner(sourceType, sourceId, { user_message: userMessage || null }, (frame) => {
+      await streamDualLearner(sourceType, sourceId, { user_message: userMessage || null, provider }, (frame) => {
         setStreamingDual((prev) => ({ ...prev, [frame.persona]: (prev[frame.persona] ?? "") + frame.delta }));
       });
     } catch (err) {
@@ -190,6 +191,16 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
               ))}
             </select>
           )}
+          <select
+            value={provider}
+            onChange={(e) => setProvider(e.target.value)}
+            className="rounded-md border border-gray-300 px-2 py-1 text-sm"
+          >
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="gemini">Gemini</option>
+            <option value="ollama">Ollama</option>
+          </select>
         </div>
         <button
           type="button"
