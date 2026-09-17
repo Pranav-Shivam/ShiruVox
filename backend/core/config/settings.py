@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     chroma_persist_dir: str = "./data/chroma"
     stt_service_url: str = Field(default="http://localhost:8101", validation_alias="SHIRUVOX_STT_SERVICE_URL")
     tts_service_url: str = Field(default="http://localhost:8102", validation_alias="SHIRUVOX_TTS_SERVICE_URL")
+    voice_web_search_provider: str = "duckduckgo"  # duckduckgo | tavily | searxng
+    voice_tavily_api_key: Optional[str] = None
+    voice_searxng_url: str = "http://localhost:8080"
+    voice_code_exec_enabled: bool = True
+    voice_code_exec_timeout_s: int = 30
 
 
 @lru_cache
