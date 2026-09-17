@@ -60,6 +60,20 @@ def get_document(document_id: str, client: DBClient, user_id: CurrentUserId):
     return ok(_to_response(doc), message="Document retrieved.")
 
 
+@router.get(
+    "/{document_id}/tags",
+    response_model=ApiResponse[DocumentTagsResponse],
+    summary="List a document's tags",
+    description="Returns the tags assigned to a document.",
+)
+def list_tags(document_id: str, client: DBClient, user_id: CurrentUserId):
+    doc = _documents.get_by_id(client, document_id)
+    if doc is None or doc.user_id != user_id:
+        raise not_found("Document not found.")
+    tags = _tags.list_for_document(client, document_id)
+    return ok(DocumentTagsResponse(document_id=document_id, tags=[t.name for t in tags]), message="Tags retrieved.")
+
+
 @router.post(
     "/{document_id}/tags",
     response_model=ApiResponse[DocumentTagsResponse],

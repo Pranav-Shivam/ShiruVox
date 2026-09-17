@@ -98,6 +98,19 @@ export function uploadDocument(file: File) {
   });
 }
 
+export type DocumentTagsItem = { document_id: string; tags: string[] };
+
+export function listDocumentTags(documentId: string) {
+  return apiFetch<ApiResponse<DocumentTagsItem>>(`/documents/${documentId}/tags`);
+}
+
+export function assignDocumentTag(documentId: string, name: string) {
+  return apiFetch<ApiResponse<DocumentTagsItem>>(`/documents/${documentId}/tags`, {
+    method: "POST",
+    body: JSON.stringify({ name }),
+  });
+}
+
 // ---------------------------------------------------------------------------
 // YouTube
 // ---------------------------------------------------------------------------
@@ -257,6 +270,21 @@ export async function streamDualLearner(
       }
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Study
+// ---------------------------------------------------------------------------
+
+export type PageSummary = {
+  document_id: string;
+  page_number: number;
+  explanation: string;
+  key_terms: string;
+};
+
+export function getPageSummary(documentId: string, pageNumber: number) {
+  return apiFetch<ApiResponse<PageSummary>>(`/study/${documentId}/pages/${pageNumber}`);
 }
 
 // ---------------------------------------------------------------------------
