@@ -1,7 +1,7 @@
 # ShiruVox — Project Status & Context
 
 Condensed reference for resuming this project cold, with no prior conversation memory.
-Last updated: 2026-09-17, Phase 2b done, Phase 3 plan written, frontend first pass in progress.
+Last updated: 2026-09-17, Phase 2b done, Phase 3 plan written and execution underway, frontend first pass done and verified.
 
 ## What This Project Is
 
@@ -19,7 +19,7 @@ Full feature inventory and phase breakdown: `revamp_shiruvox.md` (repo root).
 - **LLM:** 4 providers (OpenAI/Anthropic/Gemini/Ollama), runtime-switchable, abstracted behind `app/llm/base.py`'s `LLMProvider` ABC (`complete()` and, as of Phase 2b, `stream()`). Ollama is local-first and always the one guaranteed-available provider for tests/dev.
 - **Auth:** JWT, `core.security.get_current_user_id` FastAPI dependency used everywhere.
 - **DBClient contract** (frozen since Phase 0): `fetch(sql, params) -> (cols, rows)`, `execute(sql, params) -> int` (rowcount, has its own try/except/rollback). Repository writes always use `execute()` then a follow-up read — never `fetch()+RETURNING`.
-- **Frontend:** React + Vite + Tailwind v4. Phase 0's bare auth-gated shell plus a first-pass Phase 2 UI (source list, chat/notes/dual-learner workspace, global search) started 2026-09-17 — functional-over-polished, to be fine-tuned later.
+- **Frontend:** React 19 + Vite + Tailwind v4 + react-router-dom v7. Phase 0's auth shell plus a first-pass Phase 2 UI (started 2026-09-17, commit `034ecfe`) — real login/register form, `Layout` sidebar nav, `Sources` (document/video list + PDF upload + YouTube submit), `Workspace` (per-source Chat/Notes tabs), `ChatPanel` (SSE-streamed replies via `fetch`+`ReadableStream`, dual-learner toggle with per-persona colored bubbles, citation chips, Markdown export download), `NotesPanel` (debounced-autosave textarea, TipTap deferred), `Search` (global search results). `lib/api.ts` is now a full typed client for all Phase 2 endpoints. Verified 2026-09-17: `npm run build` clean, `npm run test` 3/3 passing. Known gap: `GlobalSearchHitResponse` (backend) has no `source_id`/title, so search results can't show which document/video a hit came from — backend fix needed, not frontend's to solve. Functional-over-polished by design, to be fine-tuned later.
 - **Python interpreter for all commands:** `C:\Users\prana\AppData\Local\Programs\Python\Python311\python.exe` (plain `python`/`pytest` sometimes resolves to an unrelated venv on this machine).
 
 ## How This Project Gets Built (process, matters for resuming)
@@ -37,8 +37,8 @@ Full feature inventory and phase breakdown: `revamp_shiruvox.md` (repo root).
 | **Phase 1** — Platform foundation (auth, LLM abstraction, vectorstore) | ✅ Done, merged |
 | **Phase 2a** — Ingestion & retrieval | ✅ Done, merged (13 tasks + final review + 1 fix wave + 1 re-review, all clean) |
 | **Phase 2b** — Conversation & workspace | ✅ Done, merged (11 tasks + Task 11 e2e verification passed live: chat SSE, history, export, notes, dual-learner, global search) |
-| **Phase 3** — Voice (shiru port) | 📝 **Plan written, not yet executed.** Plan file: `docs/superpowers/plans/2026-09-17-phase3-voice-subsystem.md` (14 tasks) |
-| **Frontend** | 🚧 **Started 2026-09-17**, in parallel with Phase 3 backend — see below |
+| **Phase 3** — Voice (shiru port) | 🚧 **Executing.** Plan file: `docs/superpowers/plans/2026-09-17-phase3-voice-subsystem.md` (14 tasks) — Tasks 1-9 done, Tasks 10-14 remaining |
+| **Frontend** | ✅ First pass done 2026-09-17 (`034ecfe`), build+tests verified — see below |
 | **Phase 4** — Cutover/archive old repos | Not started |
 
 ## What's Actually Built (backend only)
@@ -75,4 +75,4 @@ Open risks flagged in the plan's Self-Review Notes: prompt-based tool-calling is
 
 ## Immediate Next Step
 
-Phase 2b backend is done. Phase 3 (voice) plan is written, not yet executed. Frontend first pass is in progress in parallel (started 2026-09-17, reversing the earlier defer-until-after-Phase-3 decision — user explicitly chose to accept the rework risk that deferring was meant to avoid, in exchange for iterating now).
+Phase 2b backend is done. Frontend first pass is done and verified (reversing the earlier defer-until-after-Phase-3 decision — user explicitly chose to accept the rework risk that deferring was meant to avoid). Phase 3 (voice) execution is underway: Tasks 1-9 done and committed (STT/TTS Docker clients, `voice_turns`/`voice_facts` tables, core types + EventBus, layered memory, JSON tool-call parsing, router/planner agents, tool framework + web_search/execute_code, `query_documents`, remaining tools + registry). Remaining: Task 10 (orchestrator), Task 11 (`VoiceSession` composition root), Task 12 (WebSocket route), Task 13 (local audio transport), Task 14 (e2e verification).
