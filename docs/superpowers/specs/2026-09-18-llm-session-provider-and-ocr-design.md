@@ -11,12 +11,20 @@ Two related features, one spec (share the same provider-resolution plumbing):
 2. Fix image-only PDFs (scanned pages, no text layer) currently failing
    ingestion by transcribing them with a vision model instead of
    traditional OCR (Tesseract benchmarks near-zero on math/diagrams).
-   Primary engine: self-hosted **Unlimited-OCR** (baidu/Unlimited-OCR,
-   MIT, 3B-A0.5B MoE, 93.92% overall on OmniDocBench v1.6, 95.79% on
-   formula/math — beats GPT-4o, Gemini-2.5-Pro, and general vision-LLM
-   APIs on document OCR specifically). Falls back to the session-provider
-   vision LLM (OpenAI/Anthropic/Gemini vision input) when no GPU is
-   available to run it.
+   Primary engine: self-hosted **PaddleOCR-VL-1.6** (`PaddlePaddle/
+   PaddleOCR-VL-1.6`, Apache 2.0, ~1.2B params — 0.9B vision encoder +
+   ERNIE-4.5-0.3B decoder — current #1 on OmniDocBench v1.6 at 96.33%
+   overall, ahead of GPT-4o, Gemini-2.5-Pro, and every other open model
+   checked, including the previously-considered Unlimited-OCR at 93.92%).
+   Fits an 8GB GPU — confirmed against the user's actual machine (RTX
+   4060, 8GB VRAM). Falls back to the session-provider vision LLM
+   (OpenAI/Anthropic/Gemini vision input) when no GPU is available to
+   run it.
+
+   Runner-up considered: MinerU2.5-Pro (95.75%, similar size, Apache 2.0
+   + minor non-commercial-scale terms) — documented here as the fallback
+   choice if PaddleOCR-VL-1.6's vLLM integration hits a snag during
+   implementation, per research dated 2026-09-18.
 
 Embeddings are excluded from provider choice in both features — confirmed
 `app/vectorstore/embedding.py` has no dependency on `app/llm`'s registry, so
@@ -120,7 +128,7 @@ PDF and was legible for math/diagrams/watermarked pages.
 **Engine selection (per document, decided once at ingestion start):**
 
 1. Call the existing nvidia-smi check (same helper as the Ollama
-   recommendation endpoint). GPU detected → attempt the local Unlimited-OCR
+   recommendation endpoint). GPU detected → attempt the local PaddleOCR-VL
    service (below); no GPU, or the service isn't reachable → session-
    provider vision LLM (below).
 2. Reachability check: a short-timeout (2s) HTTP call to the local OCR
@@ -128,22 +136,30 @@ PDF and was legible for math/diagrams/watermarked pages.
    document — avoids a slow per-page timeout cascade if the container isn't
    running.
 
-**Primary engine — self-hosted Unlimited-OCR:**
+**Primary engine — self-hosted PaddleOCR-VL-1.6:**
 
 - New `docker-compose.ocr.yml`, mirroring the existing
   `docker-compose.voice.yml` GPU-container pattern: one service running
-  `vllm/vllm-openai:unlimited-ocr` serving `baidu/Unlimited-OCR`, exposing
-  an OpenAI-compatible chat-completions endpoint with image input, on a
-  fixed local port (`8100`).
+  vLLM (official recipe at recipes.vllm.ai/PaddlePaddle/PaddleOCR-VL-1.6)
+  serving `PaddlePaddle/PaddleOCR-VL-1.6`, exposing an OpenAI-compatible
+  chat-completions endpoint with image input, on a fixed local port
+  (`8100`). Confirmed to fit the user's 8GB RTX 4060 (checked via
+  `nvidia-smi` on 2026-09-18) — no GPU upsizing needed for local dev.
 - Backend gains `backend/app/ocr/client.py` — a thin OpenAI-compatible HTTP
   client pointed at `http://localhost:8100`, independent of
   `app/llm/registry.py` (this is a dedicated single-purpose OCR engine, not
   a general chat provider, so it does not go through session-provider/BYOK
   resolution at all).
-- Multi-page PDFs are sent as a single multi-image call
-  (`infer_multi`-equivalent via the OpenAI-compatible endpoint, one image
-  per page in one request) rather than one call per page, matching the
-  model's native long-horizon batch design and avoiding N round-trips.
+- Multi-page PDFs are sent as a single multi-image call (one image per
+  page in one request) rather than one call per page, to bound latency on
+  longer documents.
+- **Cloud deployment (future, not this spec's implementation scope, noted
+  for portability):** the same vLLM container image runs unchanged on
+  Azure AKS (GPU node pool, image pushed to ACR — e.g. `NC4as T4 v3` at
+  ~$0.53/hr) or AWS EKS (`g4dn.xlarge`, T4, ~$0.526/hr) — a T4-class 16GB
+  card comfortably covers this model on either cloud, no A10/A100 needed.
+  Pin the vLLM image's CUDA/driver version explicitly on whichever cloud
+  is used; don't assume it matches the node image's driver by default.
 
 **Fallback engine — session-provider vision LLM:** extends
 `backend/app/llm/base.py`'s `ChatMessage` dataclass (currently
@@ -153,7 +169,7 @@ implementations for the vision-capable providers (OpenAI, Anthropic,
 Gemini) pass the image through to their respective vision-input APIs when
 present; Ollama's implementation raises `NotSupportedError` for a vision
 call (no local vision-model support in scope — if the user's session
-provider is Ollama and no GPU-hosted Unlimited-OCR is available either,
+provider is Ollama and no GPU-hosted PaddleOCR-VL is available either,
 the page is left empty, same as today's behavior). Uses the same
 session-provider/BYOK resolution as every other LLM call site (header
 override → server default), per the "except embedding" / "applies to all
@@ -180,10 +196,10 @@ choice is made once per document, per the selection step above.
 **Latency:** `upload`/`refresh_document` in
 `backend/api/v1/documents/routes.py` are synchronous within the HTTP
 request/response cycle (confirmed, no job queue exists) — an OCR call adds
-real wall-clock time to the upload request either way. Unlimited-OCR's
-multi-page single-pass design keeps this bounded even for long documents;
-the fallback engine's cost still scales per page. Accepted as-is; no
-background job queue is in scope for this spec.
+real wall-clock time to the upload request either way. The primary
+engine's single multi-image call keeps this bounded even for longer
+documents; the fallback engine's cost still scales per page. Accepted
+as-is; no background job queue is in scope for this spec.
 
 ## Testing
 
@@ -194,7 +210,7 @@ background job queue is in scope for this spec.
   exactly once per such page; page with real text never calls either
   engine.
 - Backend: engine-selection step — GPU present + local OCR service
-  reachable → Unlimited-OCR chosen; GPU present + service unreachable →
+  reachable → PaddleOCR-VL chosen; GPU present + service unreachable →
   falls back to vision LLM; no GPU → falls back to vision LLM directly
   (mock both the nvidia-smi check and the health-check HTTP call).
 - Backend: Ollama-recommendation endpoint — unit test the VRAM-tier mapping
@@ -218,7 +234,7 @@ background job queue is in scope for this spec.
 - Ollama recommendation is advisory only — no auto-pull, no auto-select.
 - OCR vision prompt is the fixed string above — not user-configurable in
   this spec, and identical across both OCR engines.
-- Unlimited-OCR (`app/ocr/client.py`) never goes through
+- PaddleOCR-VL (`app/ocr/client.py`) never goes through
   `app/llm/registry.py`'s session-provider/BYOK resolution — it is a
   dedicated local OCR engine, not a general chat provider. Only the
   fallback path uses session-provider resolution.
