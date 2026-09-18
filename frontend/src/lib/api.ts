@@ -392,3 +392,13 @@ export function globalSearch(query: string, nResults = 10) {
     body: JSON.stringify({ query, n_results: nResults }),
   });
 }
+
+// ---------------------------------------------------------------------------
+// System
+// ---------------------------------------------------------------------------
+
+export type OllamaRecommendation = { model: string; vram_mb: number | null };
+
+export function getOllamaRecommendation() {
+  return apiFetch<ApiResponse<OllamaRecommendation>>("/system/ollama-recommendation");
+}
