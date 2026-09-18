@@ -1,3 +1,4 @@
+
 # Frontend Redesign: Design System, Theming, Markdown Rendering
 
 Date: 2026-09-18
@@ -81,16 +82,16 @@ classes instead of literal colors.
 
 ### 2. Shared primitives (`src/components/ui/`)
 
-| Component | Purpose |
-|---|---|
-| `Button` | primary / secondary / ghost / danger variants, sm/md sizes |
-| `IconButton` | icon-only square button (export, send, theme trigger) |
-| `Select` | styled wrapper around native `<select>` (keeps native a11y) |
-| `Input` / `Textarea` | consistent border/focus-ring styling |
-| `Card` / `Panel` | surface container, replaces raw styled `div`s |
-| `ThemeSwitch` | 3-way segmented control (Sun/Moon/Monitor icons, lucide-react) |
-| `Badge` | small pill for citations/key-terms/persona tags |
-| `MarkdownMessage` | see below |
+| Component                | Purpose                                                        |
+| ------------------------ | -------------------------------------------------------------- |
+| `Button`               | primary / secondary / ghost / danger variants, sm/md sizes     |
+| `IconButton`           | icon-only square button (export, send, theme trigger)          |
+| `Select`               | styled wrapper around native`<select>` (keeps native a11y)   |
+| `Input` / `Textarea` | consistent border/focus-ring styling                           |
+| `Card` / `Panel`     | surface container, replaces raw styled`div`s                 |
+| `ThemeSwitch`          | 3-way segmented control (Sun/Moon/Monitor icons, lucide-react) |
+| `Badge`                | small pill for citations/key-terms/persona tags                |
+| `MarkdownMessage`      | see below                                                      |
 
 All primitives use only token classes (`bg-surface`, `border-border`,
 `text-fg`, `text-fg-muted`, `bg-accent`) — never raw `gray-*` literals —
