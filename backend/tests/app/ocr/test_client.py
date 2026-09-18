@@ -41,3 +41,36 @@ def test_transcribe_pages_raises_on_failure():
         assert False, "expected OcrServiceError"
     except OcrServiceError:
         pass
+
+
+@respx.mock
+def test_transcribe_pages_raises_ocr_service_error_on_non_json_200_response():
+    # A 200 response with a malformed (non-JSON) body must not escape as a
+    # raw JSONDecodeError -- it has to be caught and converted to
+    # OcrServiceError so per-page tolerance in DocumentService still applies.
+    respx.post("http://localhost:8100/v1/chat/completions").mock(
+        return_value=httpx.Response(200, text="not json")
+    )
+    client = PaddleOcrClient(base_url="http://localhost:8100")
+
+    try:
+        client.transcribe_pages([b"page1-png-bytes"])
+        assert False, "expected OcrServiceError"
+    except OcrServiceError:
+        pass
+
+
+@respx.mock
+def test_transcribe_pages_raises_ocr_service_error_on_malformed_shape():
+    # "message" is a string, not a dict -- indexing it with ["content"] raises
+    # TypeError, which must also be converted to OcrServiceError.
+    respx.post("http://localhost:8100/v1/chat/completions").mock(
+        return_value=httpx.Response(200, json={"choices": [{"message": "not-a-dict"}]})
+    )
+    client = PaddleOcrClient(base_url="http://localhost:8100")
+
+    try:
+        client.transcribe_pages([b"page1-png-bytes"])
+        assert False, "expected OcrServiceError"
+    except OcrServiceError:
+        pass

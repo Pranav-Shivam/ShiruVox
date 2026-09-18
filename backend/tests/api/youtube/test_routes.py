@@ -60,6 +60,20 @@ def test_get_nonexistent_video_returns_404():
     assert response.status_code == 404
 
 
+def test_get_video_blocks_rejects_unknown_provider_header_with_400_not_500():
+    # I2 (final whole-branch review): an unknown X-LLM-Provider must 400 here
+    # too, not just on chat routes -- this route inherits the shared
+    # get_session_llm_override dependency's validation, so an unknown
+    # provider name never reaches a bare, uncaught ValueError deeper in the
+    # stack.
+    headers = _auth_header()
+    headers = {**headers, "X-LLM-Provider": "not-a-real-provider"}
+
+    response = client.get("/api/v1/youtube/whatever-video-id/blocks", headers=headers)
+
+    assert response.status_code == 400
+
+
 def test_cannot_get_another_users_video():
     headers_a = _auth_header()
     headers_b = _auth_header()

@@ -51,8 +51,8 @@ class PaddleOcrClient:
         except httpx.HTTPError as exc:
             raise OcrServiceError(f"PaddleOCR-VL request failed: {exc}") from exc
 
-        body = response.json()
         try:
+            body = response.json()
             return body["choices"][0]["message"]["content"]
-        except (KeyError, IndexError) as exc:
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise OcrServiceError("PaddleOCR-VL returned an unexpected response shape.") from exc

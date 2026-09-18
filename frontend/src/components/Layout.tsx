@@ -4,6 +4,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useIdleLogout } from "../auth/useIdleLogout";
 import { LlmProviderPicker } from "../llm/LlmProviderPicker";
+import { useLlmSession } from "../llm/LlmSessionContext";
 import { IdleLogoutModal } from "./IdleLogoutModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { useToast } from "./ToastContext";
@@ -15,13 +16,15 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout({ children }: { children: ReactNode }) {
   const { logout } = useAuth();
+  const { clearSession } = useLlmSession();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
   const handleLogout = useCallback(() => {
+    clearSession();
     logout();
     navigate("/login", { replace: true });
-  }, [logout, navigate]);
+  }, [clearSession, logout, navigate]);
 
   const handleIdleLogout = useCallback(() => {
     handleLogout();

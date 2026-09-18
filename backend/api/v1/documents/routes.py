@@ -32,8 +32,10 @@ def _to_response(doc) -> DocumentResponse:
 )
 def upload(file: UploadFile, client: DBClient, user_id: CurrentUserId, session_llm: SessionLlm):
     pdf_bytes = file.file.read()
-    _, session_api_key = session_llm
-    document = _service.ingest_pdf(client, user_id, file.filename, pdf_bytes, api_key=session_api_key)
+    session_provider, session_api_key = session_llm
+    document = _service.ingest_pdf(
+        client, user_id, file.filename, pdf_bytes, provider_name=session_provider, api_key=session_api_key
+    )
     message = "Document uploaded, but processing failed." if document.status == "failed" else "Document uploaded."
     return created(_to_response(document), message=message)
 
@@ -103,9 +105,11 @@ def refresh_document(document_id: str, client: DBClient, user_id: CurrentUserId,
     doc = _documents.get_by_id(client, document_id)
     if doc is None or doc.user_id != user_id:
         raise not_found("Document not found.")
-    _, session_api_key = session_llm
+    session_provider, session_api_key = session_llm
     try:
-        document = _service.refresh_document(client, user_id, document_id, api_key=session_api_key)
+        document = _service.refresh_document(
+            client, user_id, document_id, provider_name=session_provider, api_key=session_api_key
+        )
     except DocumentStorageMissingError as exc:
         raise bad_request(str(exc))
     message = "Document refreshed, but processing failed." if document.status == "failed" else "Document refreshed."
