@@ -28,6 +28,15 @@ export function Layout({ children }: { children: ReactNode }) {
           <NavLink to="/search" className={navLinkClass}>
             Search
           </NavLink>
+          <NavLink to="/audio" className={navLinkClass}>
+            Audio
+          </NavLink>
+          <NavLink to="/videocall" className={navLinkClass}>
+            Video Call
+          </NavLink>
+          <NavLink to="/pr-review" className={navLinkClass}>
+            PR Review
+          </NavLink>
         </nav>
         <button
           type="button"

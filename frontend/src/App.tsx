@@ -2,10 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { AuthProvider } from "./auth/AuthContext";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
+import { AudioLibrary } from "./pages/AudioLibrary";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
+import { PrReview } from "./pages/PrReview";
 import { Search } from "./pages/Search";
 import { Sources } from "./pages/Sources";
+import { VideoCall } from "./pages/VideoCall";
 import { Workspace } from "./pages/Workspace";
 
 export default function App() {
@@ -43,6 +46,30 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Search />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/audio"
+            element={
+              <ProtectedRoute>
+                <AudioLibrary />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/videocall"
+            element={
+              <ProtectedRoute>
+                <VideoCall />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/pr-review"
+            element={
+              <ProtectedRoute>
+                <PrReview />
               </ProtectedRoute>
             }
           />

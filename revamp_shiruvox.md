@@ -109,9 +109,11 @@ This doc is the thing to review. Nothing gets built until you approve it.
 - Swappable cloud upgrades: Anthropic/OpenAI (LLM), Deepgram/ElevenLabs (STT/TTS), Tavily (search) —
   all optional, local-first by default
 
-### Explicitly out of scope
-CodeReviewer, MD2PDF, string-diff-tool, TODO app, VideoCall-WebRTC — unrelated utility tools, left
-untouched in `Product/`.
+### Explicitly out of scope (superseded 2026-09-17, see Phase 5)
+~~CodeReviewer, MD2PDF, string-diff-tool, TODO app, VideoCall-WebRTC — unrelated utility tools, left
+untouched in `Product/`.~~ User overrode this 2026-09-17: MD2PDF, VideoCall-WebRTC, and
+CodeReviewer (as PR_Review_Agent) are now in scope — see Phase 5. `string-diff-tool` and `TODO app`
+remain out of scope (not requested).
 
 ---
 
@@ -171,6 +173,38 @@ Each becomes its own module under `app/{module}` + `api/v1/{module}`, per the ar
   and `Product/shiru` (git tag or move to an `_archive/` folder — your call at the time)
 - Delete `E:\Work\Learning\AI-notes` (confirmed stale duplicate, superseded by `AI-Notes`, safe once
   `AI-Notes` itself is archived under ShiruVox)
+
+---
+
+### Phase 5 — 5 standalone utility features (added 2026-09-17, from `new_feature.txt`)
+Not from the original 5-app consolidation — 5 separate personal-project repos, user asked to fold
+them into ShiruVox as new features, overriding the earlier out-of-scope call above.
+
+- `Product/AudioPlayer` (React, dark UI, drag-drop upload, 0.5x-2x speed) → new `app/audio` +
+  `api/v1/audio` source-type module (upload/list/get/stream), ported player UI as a new Sources
+  tab + standalone page. No transcription/RAG — playback only, matches source repo's scope.
+- `Product/speech-to-text` (misnomer — it's browser Web Speech API dictation + Ollama grammar
+  cleanup via `POST /clean-text`) → dictation mic button added to `NotesPanel`, browser does STT
+  (Web Speech API, client-side, no audio leaves the browser), backend cleanup goes through
+  `app/llm`'s provider abstraction (not hardcoded Ollama/phi3) so any configured provider works.
+  Stateless, no DB persistence, no new table.
+- `Product/VideoCall-WebRTC` (P2P, PeerJS room mode + manual SDP fallback, no signaling server) →
+  frontend-only `/videocall` page, ported as-is. No backend module — matches source repo's
+  zero-server design, nothing to persist.
+- `Product/MD2PDF` (vanilla JS, marked+DOMPurify+Mermaid, CSS Paged Media PDF export) → adds an
+  "Export as PDF" option alongside the existing Markdown export in `ChatPanel`/`NotesPanel`.
+  Frontend-only (`frontend/src/lib/exportPdf.ts`), no new backend module — reuses content already
+  in the DOM/API responses.
+- `Product/PR_Review_Agent` (single-file, Azure DevOps + hardcoded Anthropic key client-side) →
+  new `app/pr_review` + `api/v1/pr_review` module. Azure DevOps PAT/org stay session-only in the
+  browser (never persisted server-side — matches source repo's privacy model and avoids a
+  credential-storage security review); backend is a stateless proxy that takes a diff/PR context
+  and returns a structured review via `app/llm` (multi-provider, replaces the hardcoded Anthropic
+  key so the API key is never exposed client-side). No DB table, no repository layer — service
+  only, since there's nothing to persist in this scope.
+
+**Verify:** each of the 5 is reachable from a sidebar nav link, does its one job against a live
+backend where it has one, and `npm run build` / `pytest` stay green.
 
 ---
 
