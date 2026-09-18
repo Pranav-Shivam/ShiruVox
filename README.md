@@ -75,6 +75,14 @@ Docker is used only for the STT/TTS model containers (`backend/services/stt`, `b
 docker compose -f docker-compose.voice.yml up --build
 ```
 
+## OCR (optional)
+
+Image-only PDFs (scanned pages with no text layer) are transcribed by a self-hosted PaddleOCR-VL-1.6 container when a GPU is available, falling back to your session's chosen LLM provider's vision input otherwise. Requires an NVIDIA GPU + nvidia-docker; skip this entirely and the fallback path covers it.
+
+```
+docker compose -f docker-compose.ocr.yml up
+```
+
 ## Repo layout
 
 ```
