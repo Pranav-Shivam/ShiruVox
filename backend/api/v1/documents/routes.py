@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, UploadFile
 
@@ -7,7 +7,7 @@ from api.v1.documents.response import DocumentResponse, DocumentTagsResponse
 from app.documents.repository import DocumentRepository, TagRepository
 from app.documents.service import DocumentService, DocumentStorageMissingError
 from core.db import get_db_client
-from core.security import get_current_user_id
+from core.security import get_current_user_id, get_session_llm_override
 from core.utils.api_status_mapping import ApiResponse, bad_request, created, no_content, not_found, ok
 
 router = APIRouter(tags=["Documents"])
@@ -16,6 +16,7 @@ _documents = DocumentRepository()
 _tags = TagRepository()
 DBClient = Annotated[object, Depends(get_db_client)]
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+SessionLlm = Annotated[tuple[Optional[str], Optional[str]], Depends(get_session_llm_override)]
 
 
 def _to_response(doc) -> DocumentResponse:
@@ -29,9 +30,10 @@ def _to_response(doc) -> DocumentResponse:
     summary="Upload a PDF",
     description="Uploads a PDF, extracts text page by page, chunks and embeds it for retrieval.",
 )
-def upload(file: UploadFile, client: DBClient, user_id: CurrentUserId):
+def upload(file: UploadFile, client: DBClient, user_id: CurrentUserId, session_llm: SessionLlm):
     pdf_bytes = file.file.read()
-    document = _service.ingest_pdf(client, user_id, file.filename, pdf_bytes)
+    _, session_api_key = session_llm
+    document = _service.ingest_pdf(client, user_id, file.filename, pdf_bytes, api_key=session_api_key)
     message = "Document uploaded, but processing failed." if document.status == "failed" else "Document uploaded."
     return created(_to_response(document), message=message)
 
@@ -97,12 +99,13 @@ def delete_document(document_id: str, client: DBClient, user_id: CurrentUserId):
         "chunks and embeddings, without deleting the document itself."
     ),
 )
-def refresh_document(document_id: str, client: DBClient, user_id: CurrentUserId):
+def refresh_document(document_id: str, client: DBClient, user_id: CurrentUserId, session_llm: SessionLlm):
     doc = _documents.get_by_id(client, document_id)
     if doc is None or doc.user_id != user_id:
         raise not_found("Document not found.")
+    _, session_api_key = session_llm
     try:
-        document = _service.refresh_document(client, user_id, document_id)
+        document = _service.refresh_document(client, user_id, document_id, api_key=session_api_key)
     except DocumentStorageMissingError as exc:
         raise bad_request(str(exc))
     message = "Document refreshed, but processing failed." if document.status == "failed" else "Document refreshed."

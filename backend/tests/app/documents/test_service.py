@@ -1,5 +1,5 @@
 import uuid
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pymupdf
 
@@ -15,6 +15,19 @@ def _make_pdf_bytes(page_texts: list[str]) -> bytes:
     for text in page_texts:
         page = doc.new_page()
         page.insert_text((72, 72), text)
+    return doc.tobytes()
+
+
+def _image_only_pdf_bytes() -> bytes:
+    """A PDF with a rendered image on the page but no extractable text layer --
+    the exact shape that fails today (see docs/superpowers/specs/2026-09-18-
+    llm-session-provider-and-ocr-design.md's diagnosis of the real failing PDF)."""
+    doc = pymupdf.open()
+    page = doc.new_page()
+    # Insert a tiny blank raster image with no text layer.
+    pixmap = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 10, 10))
+    pixmap.set_rect(pixmap.irect, (255, 255, 255))
+    page.insert_image(page.rect, pixmap=pixmap)
     return doc.tobytes()
 
 
@@ -147,3 +160,51 @@ def test_ingest_pdf_marks_failed_and_cleans_up_chunks_when_embedding_fails():
         [document.id],
     )
     assert rows == []
+
+
+def test_image_only_pdf_triggers_ocr_and_ingests_successfully():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    service = DocumentService()
+
+    with patch("app.documents.service.select_ocr_engine", return_value="paddleocr_vl"), \
+         patch("app.documents.service.PaddleOcrClient") as mock_client_cls:
+        mock_client_cls.return_value.transcribe_pages.return_value = "Transcribed page text."
+
+        document = service.ingest_pdf(client, user_id, "scanned.pdf", _image_only_pdf_bytes())
+
+    assert document.status == "ready"
+    assert document.page_count == 1
+
+
+def test_image_only_pdf_falls_back_to_vision_llm_and_ingests():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    service = DocumentService()
+
+    with patch("app.documents.service.select_ocr_engine", return_value="vision_llm"), \
+         patch("app.documents.service.get_provider") as mock_get_provider:
+        mock_provider = MagicMock()
+        mock_provider.complete.return_value.text = "Transcribed via vision LLM."
+        mock_get_provider.return_value = mock_provider
+
+        document = service.ingest_pdf(client, user_id, "scanned.pdf", _image_only_pdf_bytes())
+
+    assert document.status == "ready"
+
+
+def test_image_only_pdf_stays_failed_if_ocr_call_fails():
+    apply_all()
+    client = get_db_client()
+    user_id = uuid.uuid4().hex[:32]
+    service = DocumentService()
+
+    with patch("app.documents.service.select_ocr_engine", return_value="paddleocr_vl"), \
+         patch("app.documents.service.PaddleOcrClient") as mock_client_cls:
+        mock_client_cls.return_value.transcribe_pages.side_effect = Exception("service down")
+
+        document = service.ingest_pdf(client, user_id, "scanned.pdf", _image_only_pdf_bytes())
+
+    assert document.status == "failed"
