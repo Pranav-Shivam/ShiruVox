@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Send } from "lucide-react";
 
 import {
   exportConversation,
@@ -11,19 +12,24 @@ import {
 } from "../lib/api";
 import { exportMarkdownAsPdf } from "../lib/exportPdf";
 import { PERSONAS, personaById } from "../lib/personas";
+import { Badge } from "./ui/Badge";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
+import { MarkdownMessage } from "./ui/MarkdownMessage";
+import { Select } from "./ui/Select";
 
 function CitationChips({ citations }: { citations: Citation[] }) {
   if (!citations || citations.length === 0) return null;
   return (
     <div className="mt-1 flex flex-wrap gap-1">
       {citations.map((c) => (
-        <span key={c.chunk_id} className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-500">
+        <Badge key={c.chunk_id}>
           {c.page_number != null
             ? `p. ${c.page_number}`
             : c.timestamp_seconds != null
               ? `${Math.floor(c.timestamp_seconds / 60)}:${String(Math.floor(c.timestamp_seconds % 60)).padStart(2, "0")}`
               : "source"}
-        </span>
+        </Badge>
       ))}
     </div>
   );
@@ -36,7 +42,7 @@ function MessageBubble({ message }: { message: MessageItem }) {
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[80%] rounded-lg border px-3 py-2 text-sm ${
-          isUser ? "border-gray-800 bg-gray-900 text-white" : persona ? persona.colorClass : "border-gray-200 bg-white text-gray-800"
+          isUser ? "border-accent bg-accent text-accent-fg" : persona ? persona.colorClass : "border-border bg-surface text-fg"
         }`}
       >
         {!isUser && (
@@ -44,8 +50,8 @@ function MessageBubble({ message }: { message: MessageItem }) {
             {persona ? persona.name : "Assistant"}
           </p>
         )}
-        <p className="whitespace-pre-wrap">{message.content}</p>
-        {message.status === "failed" && <p className="mt-1 text-[11px] text-red-600">Failed to generate.</p>}
+        <MarkdownMessage content={message.content} className={isUser ? "prose-invert" : ""} />
+        {message.status === "failed" && <p className="mt-1 text-[11px] text-danger-fg">Failed to generate.</p>}
         <CitationChips citations={message.citations} />
       </div>
     </div>
@@ -182,62 +188,44 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2">
+      <div className="flex items-center justify-between border-b border-border px-4 py-2">
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-1.5 text-sm text-gray-600">
+          <label className="flex items-center gap-1.5 text-sm text-fg-muted">
             <input type="checkbox" checked={dualMode} onChange={(e) => setDualMode(e.target.checked)} />
             Dual-learner mode
           </label>
           {!dualMode && (
-            <select
-              value={personaId}
-              onChange={(e) => setPersonaId(e.target.value)}
-              className="rounded-md border border-gray-300 px-2 py-1 text-sm"
-            >
+            <Select value={personaId} onChange={(e) => setPersonaId(e.target.value)}>
               <option value="">Default tutor</option>
               {PERSONAS.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({p.level})
                 </option>
               ))}
-            </select>
+            </Select>
           )}
-          <select
-            value={provider}
-            onChange={(e) => setProvider(e.target.value)}
-            className="rounded-md border border-gray-300 px-2 py-1 text-sm"
-          >
+          <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
             <option value="openai">OpenAI</option>
             <option value="anthropic">Anthropic</option>
             <option value="gemini">Gemini</option>
             <option value="ollama">Ollama</option>
-          </select>
+          </Select>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={!conversationId}
-            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
-          >
+          <Button size="sm" onClick={handleExport} disabled={!conversationId}>
             Export Markdown
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            disabled={!conversationId}
-            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
-          >
+          </Button>
+          <Button size="sm" onClick={handleExportPdf} disabled={!conversationId}>
             Export as PDF
-          </button>
+          </Button>
         </div>
       </div>
 
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {loadingHistory ? (
-          <p className="text-sm text-gray-500">Loading conversation...</p>
+          <p className="text-sm text-fg-muted">Loading conversation...</p>
         ) : messages.length === 0 && !streamingSingle && Object.keys(streamingDual).length === 0 ? (
-          <p className="text-sm text-gray-500">No messages yet. Say hello.</p>
+          <p className="text-sm text-fg-muted">No messages yet. Say hello.</p>
         ) : null}
 
         {messages.map((m) => (
@@ -265,22 +253,21 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
         ))}
       </div>
 
-      {error && <p className="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="border-t border-danger-fg/20 bg-danger-bg px-4 py-2 text-sm text-danger-fg">{error}</p>}
 
-      <form onSubmit={dualMode ? handleSendDual : handleSendSingle} className="flex gap-2 border-t border-gray-200 p-3">
-        <input
+      <form onSubmit={dualMode ? handleSendDual : handleSendSingle} className="flex gap-2 border-t border-border p-3">
+        <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={dualMode ? "Message both personas (optional)..." : "Ask a question..."}
-          className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
+          className="flex-1"
         />
-        <button
-          type="submit"
-          disabled={sending || (!dualMode && !input.trim())}
-          className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-        >
-          {sending ? "Sending..." : "Send"}
-        </button>
+        <Button type="submit" variant="primary" disabled={sending || (!dualMode && !input.trim())}>
+          <span className="flex items-center gap-1.5">
+            <Send size={14} aria-hidden="true" />
+            {sending ? "Sending..." : "Send"}
+          </span>
+        </Button>
       </form>
     </div>
   );
