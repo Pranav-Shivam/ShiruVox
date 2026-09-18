@@ -11,7 +11,7 @@ def detect_gpu_vram_mb() -> Optional[int]:
             ["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
             capture_output=True, text=True, timeout=5, check=True,
         )
-    except (FileNotFoundError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+    except (OSError, subprocess.SubprocessError):
         return None
     first_line = result.stdout.strip().splitlines()[0] if result.stdout.strip() else ""
     try:
