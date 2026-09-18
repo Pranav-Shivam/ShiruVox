@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
 import { ToastProvider } from "../components/ToastContext";
+import { LlmSessionProvider } from "../llm/LlmSessionContext";
 import { VideoCall } from "../pages/VideoCall";
 import { ThemeProvider } from "../theme/ThemeContext";
 
@@ -49,7 +50,9 @@ function renderVideoCall() {
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <VideoCall />
+            <LlmSessionProvider>
+              <VideoCall />
+            </LlmSessionProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

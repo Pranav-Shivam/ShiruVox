@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
 import { useIdleLogout } from "../auth/useIdleLogout";
+import { LlmProviderPicker } from "../llm/LlmProviderPicker";
 import { IdleLogoutModal } from "./IdleLogoutModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { useToast } from "./ToastContext";
@@ -53,7 +54,8 @@ export function Layout({ children }: { children: ReactNode }) {
             PR Review
           </NavLink>
         </nav>
-        <div className="mt-4 flex items-center justify-between px-1">
+        <div className="mt-4 flex flex-col gap-2 px-1">
+          <LlmProviderPicker />
           <ThemeToggle />
         </div>
         <button

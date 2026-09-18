@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
 import { ToastProvider } from "../components/ToastContext";
+import { LlmSessionProvider } from "../llm/LlmSessionContext";
 import { AudioLibrary } from "../pages/AudioLibrary";
 import { ThemeProvider } from "../theme/ThemeContext";
 
@@ -12,7 +13,9 @@ function renderWithProviders(ui: React.ReactElement) {
     <MemoryRouter>
       <ThemeProvider>
         <ToastProvider>
-          <AuthProvider>{ui}</AuthProvider>
+          <AuthProvider>
+            <LlmSessionProvider>{ui}</LlmSessionProvider>
+          </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
     </MemoryRouter>
