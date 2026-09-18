@@ -29,6 +29,7 @@ class ChatService:
         page_number: Optional[int] = None,
         page_window: Optional[int] = None,
         provider_name: Optional[str] = None,
+        api_key: Optional[str] = None,
     ) -> Iterator[str]:
         provider_name = provider_name or get_settings().llm_default_provider
         conversation = self._conversations.get_or_create(client, user_id, source_type, source_id)
@@ -38,7 +39,7 @@ class ChatService:
 
         hits = self._retrieval.hybrid_search(
             client, source_type, source_id, content, page_number=page_number, page_window=page_window,
-            provider_name=provider_name,
+            provider_name=provider_name, api_key=api_key,
         )
         context_text = "\n\n".join(h.text for h in hits)
         citations = [{"chunk_id": h.chunk_id, "page_number": h.page_number, "timestamp_seconds": h.timestamp_seconds}
@@ -60,7 +61,7 @@ class ChatService:
             *history,
         ]
 
-        provider = get_provider(provider_name)
+        provider = get_provider(provider_name, api_key=api_key)
         accumulated = []
         try:
             for text_chunk in provider.stream(messages):
@@ -79,10 +80,10 @@ class ChatService:
             )
             raise
 
-    def _build_context_and_history(self, client, source_type, source_id, query, page_number, page_window, provider_name):
+    def _build_context_and_history(self, client, source_type, source_id, query, page_number, page_window, provider_name, api_key=None):
         hits = self._retrieval.hybrid_search(
             client, source_type, source_id, query, page_number=page_number, page_window=page_window,
-            provider_name=provider_name,
+            provider_name=provider_name, api_key=api_key,
         )
         context_text = "\n\n".join(h.text for h in hits)
         citations = [{"chunk_id": h.chunk_id, "page_number": h.page_number, "timestamp_seconds": h.timestamp_seconds}
@@ -101,6 +102,7 @@ class ChatService:
         page_number: Optional[int] = None,
         page_window: Optional[int] = None,
         provider_name: Optional[str] = None,
+        api_key: Optional[str] = None,
     ) -> Iterator[tuple[str, str]]:
         provider_name = provider_name or get_settings().llm_default_provider
         conversation = self._conversations.get_or_create(client, user_id, source_type, source_id)
@@ -112,9 +114,9 @@ class ChatService:
 
         query_text = user_message or "Continue the discussion."
         context_text, citations = self._build_context_and_history(
-            client, source_type, source_id, query_text, page_number, page_window, provider_name,
+            client, source_type, source_id, query_text, page_number, page_window, provider_name, api_key,
         )
-        provider = get_provider(provider_name)
+        provider = get_provider(provider_name, api_key=api_key)
 
         for persona_id in (persona_a, persona_b):
             persona = PERSONAS[persona_id]

@@ -14,7 +14,7 @@ from app.llm.registry import resolve_provider_name
 from app.retrieval.enum import SourceType
 from app.youtube.repository import VideoRepository
 from core.db import get_db_client
-from core.security import get_current_user_id
+from core.security import get_current_user_id, get_session_llm_override
 from core.utils.api_status_mapping import ApiResponse, bad_request, not_found, ok
 
 router = APIRouter(tags=["Chat"])
@@ -25,6 +25,7 @@ _documents = DocumentRepository()
 _videos = VideoRepository()
 DBClient = Annotated[object, Depends(get_db_client)]
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+SessionLlm = Annotated[tuple[Optional[str], Optional[str]], Depends(get_session_llm_override)]
 
 
 def _resolve_provider(provider: Optional[str]) -> str:
@@ -59,15 +60,16 @@ def _assert_owns_source(client, user_id: str, source_type: SourceType, source_id
     summary="Send a chat message (SSE)",
     description="Streams the assistant's reply as it generates, always using HyDE-assisted retrieval plus conversation history.",
 )
-def send_message(source_type: SourceType, source_id: str, payload: SendMessageRequest, client: DBClient, user_id: CurrentUserId):
+def send_message(source_type: SourceType, source_id: str, payload: SendMessageRequest, client: DBClient, user_id: CurrentUserId, session_llm: SessionLlm):
     _assert_owns_source(client, user_id, source_type, source_id)
-    provider_name = _resolve_provider(payload.provider)
+    session_provider, session_api_key = session_llm
+    provider_name = _resolve_provider(session_provider or payload.provider)
 
     def event_stream():
         for chunk in _service.send_message(
             client, user_id, source_type.value, source_id, payload.content,
             persona_id=payload.persona_id, page_number=payload.page_number, page_window=payload.page_window,
-            provider_name=provider_name,
+            provider_name=provider_name, api_key=session_api_key,
         ):
             yield chunk
     return StreamingResponse(event_stream(), media_type="text/event-stream")
@@ -78,15 +80,16 @@ def send_message(source_type: SourceType, source_id: str, payload: SendMessageRe
     summary="Run a dual-learner turn (SSE)",
     description="Streams both personas' replies in sequence, each chunk tagged with which persona is speaking.",
 )
-def dual_learner(source_type: SourceType, source_id: str, payload: DualLearnerRequest, client: DBClient, user_id: CurrentUserId):
+def dual_learner(source_type: SourceType, source_id: str, payload: DualLearnerRequest, client: DBClient, user_id: CurrentUserId, session_llm: SessionLlm):
     _assert_owns_source(client, user_id, source_type, source_id)
-    provider_name = _resolve_provider(payload.provider)
+    session_provider, session_api_key = session_llm
+    provider_name = _resolve_provider(session_provider or payload.provider)
 
     def event_stream():
         for persona_id, text_chunk in _service.dual_learner_turn(
             client, user_id, source_type.value, source_id, user_message=payload.user_message,
             page_number=payload.page_number, page_window=payload.page_window,
-            provider_name=provider_name,
+            provider_name=provider_name, api_key=session_api_key,
         ):
             yield f"data: {json.dumps({'persona': persona_id, 'delta': text_chunk})}\n\n"
     return StreamingResponse(event_stream(), media_type="text/event-stream")

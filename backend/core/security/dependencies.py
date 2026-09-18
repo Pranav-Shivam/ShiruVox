@@ -16,6 +16,18 @@ def get_current_user_id(authorization: Annotated[str, Header()]) -> str:
     return payload["sub"]
 
 
+def get_session_llm_override(
+    x_llm_provider: Annotated[Optional[str], Header()] = None,
+    x_llm_api_key: Annotated[Optional[str], Header()] = None,
+) -> tuple[Optional[str], Optional[str]]:
+    """Reads the session's optional provider/key override, sent by the frontend
+    as headers on every request (see LlmSessionContext, Task 6). Never persisted;
+    read fresh from the request each time. Returns (None, None) when the user
+    hasn't chosen a session provider, which every call site treats as
+    'fall through to today's behavior.'"""
+    return x_llm_provider, x_llm_api_key
+
+
 def get_current_user_id_ws(websocket: WebSocket) -> Optional[str]:
     """WebSocket-compatible auth: browsers cannot set custom headers on a
     native WebSocket connection, so the JWT travels as a `?token=` query
