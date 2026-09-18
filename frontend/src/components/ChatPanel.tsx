@@ -9,6 +9,7 @@ import {
   type Citation,
   type MessageItem,
 } from "../lib/api";
+import { exportMarkdownAsPdf } from "../lib/exportPdf";
 import { PERSONAS, personaById } from "../lib/personas";
 
 function CitationChips({ citations }: { citations: Citation[] }) {
@@ -169,6 +170,16 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
     }
   }
 
+  async function handleExportPdf() {
+    if (!conversationId) return;
+    try {
+      const markdown = await exportConversation(conversationId);
+      await exportMarkdownAsPdf(markdown, `Conversation ${conversationId}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "PDF export failed.");
+    }
+  }
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2">
@@ -202,14 +213,24 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
             <option value="ollama">Ollama</option>
           </select>
         </div>
-        <button
-          type="button"
-          onClick={handleExport}
-          disabled={!conversationId}
-          className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
-        >
-          Export Markdown
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={!conversationId}
+            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+          >
+            Export Markdown
+          </button>
+          <button
+            type="button"
+            onClick={handleExportPdf}
+            disabled={!conversationId}
+            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+          >
+            Export as PDF
+          </button>
+        </div>
       </div>
 
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
