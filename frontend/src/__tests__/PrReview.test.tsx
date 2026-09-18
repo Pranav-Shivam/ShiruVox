@@ -4,13 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
 import { PrReview } from "../pages/PrReview";
+import { ThemeProvider } from "../theme/ThemeContext";
 
 function renderPrReview() {
   return render(
     <MemoryRouter>
-      <AuthProvider>
-        <PrReview />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <PrReview />
+        </AuthProvider>
+      </ThemeProvider>
     </MemoryRouter>
   );
 }

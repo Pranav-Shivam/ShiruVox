@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AudioPlayer } from "../components/AudioPlayer";
+import { Layout } from "../components/Layout";
 import { deleteAudio, fetchAudioStreamUrl, listAudio, uploadAudio, type AudioItem } from "../lib/audioApi";
 
-// Standalone page: intentionally does NOT import Layout/App routing so this
-// module can compile and run on its own, ahead of being wired into the
-// shared shell (see task brief). It ports the drag-drop upload zone from
-// github.com/Pranav-Shivam/AudioPlayer's App.js, re-skinned with Tailwind.
+// Ports the drag-drop upload zone from github.com/Pranav-Shivam/AudioPlayer's
+// App.js, re-skinned with Tailwind. Keeps its own fixed-dark aesthetic
+// (like AudioPlayer.tsx) rather than the neutral light/dark token system.
 
 export function AudioLibrary() {
   const [tracks, setTracks] = useState<AudioItem[]>([]);
@@ -124,7 +124,8 @@ export function AudioLibrary() {
   const selectedTrack = tracks.find((t) => t.id === selectedId) ?? null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 to-slate-900 text-slate-100">
+    <Layout>
+    <div className="h-full overflow-y-auto bg-gradient-to-br from-slate-950 to-slate-900 text-slate-100">
       <div className="mx-auto max-w-4xl px-4 py-10">
         <header className="text-center">
           <h1 className="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-4xl font-bold text-transparent">
@@ -234,5 +235,6 @@ export function AudioLibrary() {
         )}
       </div>
     </div>
+    </Layout>
   );
 }

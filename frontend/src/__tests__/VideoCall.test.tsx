@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
 import { VideoCall } from "../pages/VideoCall";
+import { ThemeProvider } from "../theme/ThemeContext";
 
 class FakeRTCPeerConnection {
   iceGatheringState: RTCIceGatheringState = "complete";
@@ -44,9 +45,11 @@ class FakeRTCPeerConnection {
 function renderVideoCall() {
   return render(
     <MemoryRouter>
-      <AuthProvider>
-        <VideoCall />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <VideoCall />
+        </AuthProvider>
+      </ThemeProvider>
     </MemoryRouter>
   );
 }

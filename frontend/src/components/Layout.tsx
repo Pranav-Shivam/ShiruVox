@@ -1,11 +1,22 @@
 import type { ReactNode } from "react";
+import { FolderOpen, GitPullRequest, Headphones, LogOut, Mic, Search, Video } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { ThemeSwitch } from "./ui/ThemeSwitch";
+
+const NAV_ITEMS = [
+  { to: "/sources", label: "Sources", icon: FolderOpen },
+  { to: "/search", label: "Search", icon: Search },
+  { to: "/audio", label: "Audio", icon: Headphones },
+  { to: "/videocall", label: "Video Call", icon: Video },
+  { to: "/pr-review", label: "PR Review", icon: GitPullRequest },
+  { to: "/voice", label: "Voice", icon: Mic },
+];
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `block rounded-md px-3 py-2 text-sm font-medium ${
-    isActive ? "bg-gray-900 text-white" : "text-gray-600 hover:bg-gray-100"
+  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition ${
+    isActive ? "bg-accent text-accent-fg" : "text-fg-muted hover:bg-surface-raised hover:text-fg"
   }`;
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -18,31 +29,26 @@ export function Layout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <aside className="flex w-56 flex-shrink-0 flex-col border-r border-gray-200 bg-white p-4">
-        <h1 className="px-3 text-lg font-semibold text-gray-900">ShiruVox</h1>
+    <div className="flex min-h-screen bg-bg">
+      <aside className="flex w-56 flex-shrink-0 flex-col border-r border-border bg-surface p-4">
+        <h1 className="px-3 text-lg font-semibold text-fg">ShiruVox</h1>
         <nav className="mt-6 flex-1 space-y-1">
-          <NavLink to="/sources" className={navLinkClass}>
-            Sources
-          </NavLink>
-          <NavLink to="/search" className={navLinkClass}>
-            Search
-          </NavLink>
-          <NavLink to="/audio" className={navLinkClass}>
-            Audio
-          </NavLink>
-          <NavLink to="/videocall" className={navLinkClass}>
-            Video Call
-          </NavLink>
-          <NavLink to="/pr-review" className={navLinkClass}>
-            PR Review
-          </NavLink>
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <NavLink key={to} to={to} className={navLinkClass}>
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
         </nav>
+        <div className="mt-4 flex items-center justify-between px-1">
+          <ThemeSwitch />
+        </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="mt-4 rounded-md px-3 py-2 text-left text-sm font-medium text-gray-600 hover:bg-gray-100"
+          className="mt-3 flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm font-medium text-fg-muted hover:bg-surface-raised hover:text-fg"
         >
+          <LogOut size={16} aria-hidden="true" />
           Log out
         </button>
       </aside>
