@@ -875,7 +875,7 @@ git commit -m "feat(frontend): extract shared markdown sanitizer, add MarkdownMe
 
 ```tsx
 import type { ReactNode } from "react";
-import { FolderOpen, GitPullRequest, Headphones, LogOut, Search, Video } from "lucide-react";
+import { FolderOpen, GitPullRequest, Headphones, LogOut, Mic, Search, Video } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
@@ -887,6 +887,7 @@ const NAV_ITEMS = [
   { to: "/audio", label: "Audio", icon: Headphones },
   { to: "/videocall", label: "Video Call", icon: Video },
   { to: "/pr-review", label: "PR Review", icon: GitPullRequest },
+  { to: "/voice", label: "Voice", icon: Mic },
 ];
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -2911,7 +2912,951 @@ git commit -m "feat(frontend): redesign VideoCall with tokens/primitives"
 
 ---
 
-## Task 15: Final regression pass
+## Task 15: Voice Assistant page
+
+**Files:**
+- Create: `frontend/src/lib/audio/pcmUtils.ts`
+- Test: `frontend/src/lib/audio/pcmUtils.test.ts`
+- Create: `frontend/src/lib/voiceSocket.ts`
+- Test: `frontend/src/lib/voiceSocket.test.ts`
+- Create: `frontend/src/lib/audio/micRecorder.ts`
+- Test: `frontend/src/lib/audio/micRecorder.test.ts`
+- Create: `frontend/src/lib/audio/pcmPlayer.ts`
+- Test: `frontend/src/lib/audio/pcmPlayer.test.ts`
+- Create: `frontend/src/pages/VoiceAssistant.tsx`
+- Test: `frontend/src/__tests__/VoiceAssistant.test.tsx`
+- Modify: `frontend/src/App.tsx`
+
+**Spec:** `docs/superpowers/specs/2026-09-18-voice-assistant-ui-design.md` — this task implements that spec in full. `Layout.tsx`'s Voice nav entry was already added in Task 7.
+
+**Backend contract (fixed, not touched by this task):** WebSocket `GET /api/v1/voice/stream?token=<jwt>` (`backend/api/v1/voice/routes.py`). Client→server: `{type:"audio", pcm16: <base64 16kHz mono PCM16>}` (one message per full utterance — no incremental STT), `{type:"text", text}`, `{type:"barge_in"}`. Server→client: `{type:"transcript", text}`, `{type:"thinking"}`, `{type:"token", token}`, `{type:"audio", sample_rate, pcm16: <base64>}`, `{type:"tts_finished"}`.
+
+**Interfaces:**
+- Consumes: `Button`, `MarkdownMessage` (Tasks 3, 6), `Layout` (Task 7, already has the `/voice` nav entry), token classes (Task 1), `TOKEN_KEY` from `lib/api.ts`.
+- Produces: no exports consumed by later tasks — this is a leaf page.
+
+- [ ] **Step 1: Write the failing test for pure PCM utilities**
+
+Create `frontend/src/lib/audio/pcmUtils.test.ts`:
+
+```ts
+import { describe, expect, it } from "vitest";
+
+import { base64ToInt16, downsampleTo16kMono, floatTo16BitPCM, int16ToBase64, int16ToFloat32 } from "./pcmUtils";
+
+describe("floatTo16BitPCM", () => {
+  it("clamps to [-1, 1] and scales to the Int16 range", () => {
+    const result = floatTo16BitPCM(new Float32Array([1, -1, 0, 0.5, -2, 2]));
+    expect(Array.from(result)).toEqual([32767, -32768, 0, 16383, -32768, 32767]);
+  });
+});
+
+describe("int16ToBase64 / base64ToInt16", () => {
+  it("round-trips exactly", () => {
+    const original = new Int16Array([0, 32767, -32768, 1234, -1234]);
+    const base64 = int16ToBase64(original);
+    expect(base64ToInt16(base64)).toEqual(original);
+  });
+});
+
+describe("int16ToFloat32", () => {
+  it("scales back into roughly [-1, 1]", () => {
+    const result = int16ToFloat32(new Int16Array([32767, -32768, 0]));
+    expect(result[0]).toBeCloseTo(1, 3);
+    expect(result[1]).toBeCloseTo(-1, 3);
+    expect(result[2]).toBeCloseTo(0, 3);
+  });
+});
+
+describe("downsampleTo16kMono", () => {
+  it("averages groups of samples down to the target rate", () => {
+    const input = new Float32Array([0, 1, 2, 3, 4, 5]); // 48kHz -> 16kHz, ratio 3
+    const result = downsampleTo16kMono(input, 48000);
+    expect(Array.from(result)).toEqual([1, 4]);
+  });
+
+  it("returns the input unchanged when already at 16kHz", () => {
+    const input = new Float32Array([0.1, 0.2, 0.3]);
+    expect(downsampleTo16kMono(input, 16000)).toBe(input);
+  });
+
+  it("throws if the input rate is below the 16kHz target", () => {
+    expect(() => downsampleTo16kMono(new Float32Array([0]), 8000)).toThrow();
+  });
+});
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run: `npx vitest run src/lib/audio/pcmUtils.test.ts`
+Expected: FAIL — `Cannot find module './pcmUtils'`
+
+- [ ] **Step 3: Write `pcmUtils.ts`**
+
+Create `frontend/src/lib/audio/pcmUtils.ts`:
+
+```ts
+/** Pure PCM16 <-> Float32 <-> base64 conversion helpers, shared by
+ * micRecorder.ts (encode for the STT upload) and pcmPlayer.ts (decode
+ * TTS playback chunks). No browser APIs here so this file is unit
+ * tested directly, with no mocking. */
+
+export function floatTo16BitPCM(input: Float32Array): Int16Array {
+  const output = new Int16Array(input.length);
+  for (let i = 0; i < input.length; i++) {
+    const s = Math.max(-1, Math.min(1, input[i]));
+    output[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  return output;
+}
+
+export function int16ToFloat32(input: Int16Array): Float32Array {
+  const output = new Float32Array(input.length);
+  for (let i = 0; i < input.length; i++) {
+    const s = input[i];
+    output[i] = s < 0 ? s / 0x8000 : s / 0x7fff;
+  }
+  return output;
+}
+
+export function int16ToBase64(input: Int16Array): string {
+  const bytes = new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+export function base64ToInt16(base64: string): Int16Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Int16Array(bytes.buffer);
+}
+
+/** Averaging decimation to 16kHz mono — matches the backend's fixed
+ * `sample_rate=16000` assumption in routes.py's STT call. */
+export function downsampleTo16kMono(input: Float32Array, inputSampleRate: number): Float32Array {
+  const targetRate = 16000;
+  if (inputSampleRate === targetRate) return input;
+  if (inputSampleRate < targetRate) {
+    throw new Error(`Input sample rate ${inputSampleRate} is below the 16kHz target`);
+  }
+  const ratio = inputSampleRate / targetRate;
+  const outputLength = Math.floor(input.length / ratio);
+  const output = new Float32Array(outputLength);
+  for (let i = 0; i < outputLength; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.floor((i + 1) * ratio);
+    let sum = 0;
+    let count = 0;
+    for (let j = start; j < end && j < input.length; j++) {
+      sum += input[j];
+      count++;
+    }
+    output[i] = count > 0 ? sum / count : 0;
+  }
+  return output;
+}
+```
+
+- [ ] **Step 4: Run test to verify it passes**
+
+Run: `npx vitest run src/lib/audio/pcmUtils.test.ts`
+Expected: PASS (6 tests)
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add frontend/src/lib/audio/pcmUtils.ts frontend/src/lib/audio/pcmUtils.test.ts
+git commit -m "feat(frontend): add pure PCM16 encode/decode/downsample helpers"
+```
+
+---
+
+- [ ] **Step 6: Write the failing test for `voiceSocket.ts`**
+
+Create `frontend/src/lib/voiceSocket.test.ts`:
+
+```ts
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { buildVoiceSocketUrl, VoiceSocket } from "./voiceSocket";
+
+describe("buildVoiceSocketUrl", () => {
+  it("converts http(s) to ws(s), appends the stream path and token", () => {
+    expect(buildVoiceSocketUrl("http://localhost:8000/api/v1", "abc123")).toBe(
+      "ws://localhost:8000/api/v1/voice/stream?token=abc123"
+    );
+    expect(buildVoiceSocketUrl("https://api.example.com/api/v1", "a b")).toBe(
+      "wss://api.example.com/api/v1/voice/stream?token=a%20b"
+    );
+  });
+});
+
+class FakeWebSocket {
+  static instances: FakeWebSocket[] = [];
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  send = vi.fn();
+  close = vi.fn();
+  constructor(public url: string) {
+    FakeWebSocket.instances.push(this);
+  }
+}
+
+describe("VoiceSocket", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    FakeWebSocket.instances = [];
+  });
+
+  it("opens a WebSocket to the given URL on connect()", () => {
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    const socket = new VoiceSocket("ws://fake/stream");
+    socket.connect();
+    expect(FakeWebSocket.instances).toHaveLength(1);
+    expect(FakeWebSocket.instances[0].url).toBe("ws://fake/stream");
+  });
+
+  it("parses incoming JSON frames and forwards them to the message handler", () => {
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    const socket = new VoiceSocket("ws://fake/stream");
+    const handler = vi.fn();
+    socket.onMessage(handler);
+    socket.connect();
+
+    FakeWebSocket.instances[0].onmessage?.({ data: JSON.stringify({ type: "transcript", text: "hi" }) });
+
+    expect(handler).toHaveBeenCalledWith({ type: "transcript", text: "hi" });
+  });
+
+  it("send() JSON-encodes the message onto the underlying socket", () => {
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    const socket = new VoiceSocket("ws://fake/stream");
+    socket.connect();
+    socket.send({ type: "barge_in" });
+    expect(FakeWebSocket.instances[0].send).toHaveBeenCalledWith(JSON.stringify({ type: "barge_in" }));
+  });
+
+  it("close() closes the underlying socket", () => {
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    const socket = new VoiceSocket("ws://fake/stream");
+    socket.connect();
+    socket.close();
+    expect(FakeWebSocket.instances[0].close).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards the underlying socket's close event to the close handler", () => {
+    vi.stubGlobal("WebSocket", FakeWebSocket);
+    const socket = new VoiceSocket("ws://fake/stream");
+    const onClose = vi.fn();
+    socket.onClose(onClose);
+    socket.connect();
+
+    FakeWebSocket.instances[0].onclose?.();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+```
+
+- [ ] **Step 7: Run test to verify it fails**
+
+Run: `npx vitest run src/lib/voiceSocket.test.ts`
+Expected: FAIL — `Cannot find module './voiceSocket'`
+
+- [ ] **Step 8: Write `voiceSocket.ts`**
+
+Create `frontend/src/lib/voiceSocket.ts`:
+
+```ts
+/** Thin wrapper around the browser WebSocket for /api/v1/voice/stream.
+ * No reconnect logic (see spec: a fresh connection means a fresh
+ * VoiceSession server-side anyway, so auto-reconnect wouldn't restore
+ * anything). */
+
+export type VoiceServerMessage =
+  | { type: "transcript"; text: string }
+  | { type: "thinking" }
+  | { type: "token"; token: string }
+  | { type: "audio"; sample_rate: number; pcm16: string }
+  | { type: "tts_finished" };
+
+export type VoiceClientMessage = { type: "audio"; pcm16: string } | { type: "text"; text: string } | { type: "barge_in" };
+
+export function buildVoiceSocketUrl(apiBaseUrl: string, token: string): string {
+  const wsBase = apiBaseUrl.replace(/^http/, "ws");
+  return `${wsBase}/voice/stream?token=${encodeURIComponent(token)}`;
+}
+
+export class VoiceSocket {
+  private ws: WebSocket | null = null;
+  private handler: ((msg: VoiceServerMessage) => void) | null = null;
+  private closeHandler: (() => void) | null = null;
+
+  constructor(private readonly url: string) {}
+
+  connect(): void {
+    this.ws = new WebSocket(this.url);
+    this.ws.onmessage = (event) => {
+      try {
+        this.handler?.(JSON.parse(event.data as string) as VoiceServerMessage);
+      } catch {
+        // ignore malformed frame
+      }
+    };
+    this.ws.onclose = () => this.closeHandler?.();
+  }
+
+  onMessage(handler: (msg: VoiceServerMessage) => void): void {
+    this.handler = handler;
+  }
+
+  /** Fires on any close, expected or not — close() below detaches this
+   * handler first so a deliberate close (e.g. page unmount) doesn't also
+   * trigger the "disconnected" UI notice. */
+  onClose(handler: () => void): void {
+    this.closeHandler = handler;
+  }
+
+  send(msg: VoiceClientMessage): void {
+    this.ws?.send(JSON.stringify(msg));
+  }
+
+  close(): void {
+    if (this.ws) this.ws.onclose = null;
+    this.ws?.close();
+    this.ws = null;
+  }
+}
+```
+
+- [ ] **Step 9: Run test to verify it passes**
+
+Run: `npx vitest run src/lib/voiceSocket.test.ts`
+Expected: PASS (5 tests)
+
+- [ ] **Step 10: Commit**
+
+```bash
+git add frontend/src/lib/voiceSocket.ts frontend/src/lib/voiceSocket.test.ts
+git commit -m "feat(frontend): add VoiceSocket WebSocket wrapper"
+```
+
+---
+
+- [ ] **Step 11: Write the failing test for `micRecorder.ts`**
+
+Create `frontend/src/lib/audio/micRecorder.test.ts`:
+
+```ts
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { base64ToInt16 } from "./pcmUtils";
+
+class FakePort {
+  onmessage: ((event: { data: Float32Array }) => void) | null = null;
+  postMessage = vi.fn();
+}
+
+class FakeAudioWorkletNode {
+  port = new FakePort();
+  connect = vi.fn();
+  disconnect = vi.fn();
+}
+
+class FakeGainNode {
+  gain = { value: 1 };
+  connect = vi.fn();
+}
+
+class FakeAudioContext {
+  sampleRate = 48000;
+  destination = {};
+  audioWorklet = { addModule: vi.fn().mockResolvedValue(undefined) };
+  createMediaStreamSource = vi.fn(() => ({ connect: vi.fn() }));
+  createGain = vi.fn(() => new FakeGainNode());
+  close = vi.fn();
+}
+
+describe("MicRecorder", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("captures worklet frames and returns them as base64 PCM16 on stop", async () => {
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    vi.stubGlobal("AudioWorkletNode", FakeAudioWorkletNode);
+    vi.stubGlobal("URL", { ...URL, createObjectURL: vi.fn(() => "blob:fake") });
+
+    const fakeTrack = { stop: vi.fn() };
+    const fakeStream = { getTracks: () => [fakeTrack] } as unknown as MediaStream;
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      mediaDevices: { getUserMedia: vi.fn().mockResolvedValue(fakeStream) },
+    });
+
+    const { MicRecorder } = await import("./micRecorder");
+    const recorder = new MicRecorder();
+    await recorder.start();
+
+    const node = (recorder as unknown as { node: FakeAudioWorkletNode }).node;
+    node.port.onmessage?.({ data: new Float32Array([0, 0.5, -0.5]) });
+    node.port.onmessage?.({ data: new Float32Array([1, -1]) });
+
+    const base64 = recorder.stop();
+    const int16 = base64ToInt16(base64);
+
+    expect(int16.length).toBeGreaterThan(0);
+    expect(fakeTrack.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it("surfaces getUserMedia rejection to the caller", async () => {
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      mediaDevices: { getUserMedia: vi.fn().mockRejectedValue(new Error("denied")) },
+    });
+
+    const { MicRecorder } = await import("./micRecorder");
+    const recorder = new MicRecorder();
+    await expect(recorder.start()).rejects.toThrow("denied");
+  });
+});
+```
+
+- [ ] **Step 12: Run test to verify it fails**
+
+Run: `npx vitest run src/lib/audio/micRecorder.test.ts`
+Expected: FAIL — `Cannot find module './micRecorder'`
+
+- [ ] **Step 13: Write `micRecorder.ts`**
+
+Create `frontend/src/lib/audio/micRecorder.ts`:
+
+```ts
+import { downsampleTo16kMono, floatTo16BitPCM, int16ToBase64 } from "./pcmUtils";
+
+/** Runs in the AudioWorkletGlobalScope, not this module's scope — loaded
+ * into the AudioContext via a Blob URL so no separate static asset/public
+ * file is needed. Posts each raw render-quantum (input is whatever the mic's
+ * native sample rate is; downsampling to 16kHz happens on the main thread in
+ * stop(), after all frames are collected). */
+const WORKLET_SOURCE = `
+class PCMCaptureProcessor extends AudioWorkletProcessor {
+  process(inputs) {
+    const channel = inputs[0] && inputs[0][0];
+    if (channel) this.port.postMessage(channel.slice());
+    return true;
+  }
+}
+registerProcessor("pcm-capture-processor", PCMCaptureProcessor);
+`;
+
+export class MicRecorder {
+  private audioContext: AudioContext | null = null;
+  private stream: MediaStream | null = null;
+  private node: AudioWorkletNode | null = null;
+  private chunks: Float32Array[] = [];
+
+  async start(): Promise<void> {
+    this.chunks = [];
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+    this.audioContext = new AudioContext();
+    const blobUrl = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "application/javascript" }));
+    await this.audioContext.audioWorklet.addModule(blobUrl);
+
+    const source = this.audioContext.createMediaStreamSource(this.stream);
+    this.node = new AudioWorkletNode(this.audioContext, "pcm-capture-processor");
+    this.node.port.onmessage = (event: MessageEvent<Float32Array>) => {
+      this.chunks.push(event.data);
+    };
+
+    // Route through a silent gain rather than leaving the node unconnected —
+    // some browsers won't call process() on a node with no path to destination.
+    const silentGain = this.audioContext.createGain();
+    silentGain.gain.value = 0;
+    source.connect(this.node);
+    this.node.connect(silentGain);
+    silentGain.connect(this.audioContext.destination);
+  }
+
+  /** Downsamples, encodes, and tears down capture. Returns base64 PCM16
+   * ready to send as `{type: "audio", pcm16}`. */
+  stop(): string {
+    const sampleRate = this.audioContext?.sampleRate ?? 48000;
+    const totalLength = this.chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+    const merged = new Float32Array(totalLength);
+    let offset = 0;
+    for (const chunk of this.chunks) {
+      merged.set(chunk, offset);
+      offset += chunk.length;
+    }
+    this.chunks = [];
+
+    this.node?.disconnect();
+    this.stream?.getTracks().forEach((track) => track.stop());
+    this.audioContext?.close();
+    this.audioContext = null;
+    this.node = null;
+    this.stream = null;
+
+    const downsampled = downsampleTo16kMono(merged, sampleRate);
+    return int16ToBase64(floatTo16BitPCM(downsampled));
+  }
+}
+```
+
+- [ ] **Step 14: Run test to verify it passes**
+
+Run: `npx vitest run src/lib/audio/micRecorder.test.ts`
+Expected: PASS (2 tests)
+
+- [ ] **Step 15: Commit**
+
+```bash
+git add frontend/src/lib/audio/micRecorder.ts frontend/src/lib/audio/micRecorder.test.ts
+git commit -m "feat(frontend): add MicRecorder (push-to-talk mic capture via AudioWorklet)"
+```
+
+---
+
+- [ ] **Step 16: Write the failing test for `pcmPlayer.ts`**
+
+Create `frontend/src/lib/audio/pcmPlayer.test.ts`:
+
+```ts
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { int16ToBase64 } from "./pcmUtils";
+
+class FakeAudioBuffer {
+  duration: number;
+  copyToChannel = vi.fn();
+  constructor(length: number, sampleRate: number) {
+    this.duration = length / sampleRate;
+  }
+}
+
+class FakeBufferSource {
+  buffer: FakeAudioBuffer | null = null;
+  connect = vi.fn();
+  start = vi.fn();
+  stop = vi.fn();
+}
+
+class FakeAudioContext {
+  currentTime = 0;
+  destination = {};
+  createBuffer = vi.fn((_channels: number, length: number, sampleRate: number) => new FakeAudioBuffer(length, sampleRate));
+  createBufferSource = vi.fn(() => new FakeBufferSource());
+}
+
+describe("PcmPlayer", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("schedules chunks back-to-back with no overlap", async () => {
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    const { PcmPlayer } = await import("./pcmPlayer");
+    const player = new PcmPlayer();
+    const base64 = int16ToBase64(new Int16Array([0, 16384, -16384]));
+
+    player.enqueue(base64, 16000);
+    player.enqueue(base64, 16000);
+
+    const ctx = (player as unknown as { audioContext: FakeAudioContext }).audioContext;
+    const sources = ctx.createBufferSource.mock.results.map((r) => r.value as FakeBufferSource);
+    expect(sources).toHaveLength(2);
+    expect(sources[0].start).toHaveBeenCalledWith(0);
+    expect(sources[1].start).toHaveBeenCalledWith(3 / 16000);
+  });
+
+  it("stop() stops every scheduled source and clears the queue", async () => {
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    const { PcmPlayer } = await import("./pcmPlayer");
+    const player = new PcmPlayer();
+    const base64 = int16ToBase64(new Int16Array([0, 0]));
+    player.enqueue(base64, 16000);
+
+    const ctx = (player as unknown as { audioContext: FakeAudioContext }).audioContext;
+    const source = ctx.createBufferSource.mock.results[0].value as FakeBufferSource;
+
+    player.stop();
+
+    expect(source.stop).toHaveBeenCalledTimes(1);
+  });
+});
+```
+
+- [ ] **Step 17: Run test to verify it fails**
+
+Run: `npx vitest run src/lib/audio/pcmPlayer.test.ts`
+Expected: FAIL — `Cannot find module './pcmPlayer'`
+
+- [ ] **Step 18: Write `pcmPlayer.ts`**
+
+Create `frontend/src/lib/audio/pcmPlayer.ts`:
+
+```ts
+import { base64ToInt16, int16ToFloat32 } from "./pcmUtils";
+
+/** Queues TTS chunks (one per orchestrator TTS_CHUNK event, roughly one per
+ * sentence) on a single AudioContext so they play back-to-back without
+ * overlapping or cutting each other off. */
+export class PcmPlayer {
+  private audioContext: AudioContext | null = null;
+  private queue: AudioBufferSourceNode[] = [];
+  private nextStartTime = 0;
+
+  private getContext(): AudioContext {
+    if (!this.audioContext) {
+      this.audioContext = new AudioContext();
+      this.nextStartTime = this.audioContext.currentTime;
+    }
+    return this.audioContext;
+  }
+
+  enqueue(base64Pcm16: string, sampleRate: number): void {
+    const ctx = this.getContext();
+    const float32 = int16ToFloat32(base64ToInt16(base64Pcm16));
+
+    const buffer = ctx.createBuffer(1, float32.length, sampleRate);
+    buffer.copyToChannel(float32, 0);
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+
+    const startAt = Math.max(this.nextStartTime, ctx.currentTime);
+    source.start(startAt);
+    this.nextStartTime = startAt + buffer.duration;
+    this.queue.push(source);
+  }
+
+  /** Stops everything still queued/playing — called on barge-in. */
+  stop(): void {
+    for (const source of this.queue) {
+      try {
+        source.stop();
+      } catch {
+        // already finished playing on its own
+      }
+    }
+    this.queue = [];
+    if (this.audioContext) {
+      this.nextStartTime = this.audioContext.currentTime;
+    }
+  }
+}
+```
+
+- [ ] **Step 19: Run test to verify it passes**
+
+Run: `npx vitest run src/lib/audio/pcmPlayer.test.ts`
+Expected: PASS (2 tests)
+
+- [ ] **Step 20: Commit**
+
+```bash
+git add frontend/src/lib/audio/pcmPlayer.ts frontend/src/lib/audio/pcmPlayer.test.ts
+git commit -m "feat(frontend): add PcmPlayer (sequential TTS chunk playback queue)"
+```
+
+---
+
+- [ ] **Step 21: Write the failing test for the `VoiceAssistant` page**
+
+Create `frontend/src/__tests__/VoiceAssistant.test.tsx`:
+
+```tsx
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AuthProvider } from "../auth/AuthContext";
+
+const mockStart = vi.fn().mockResolvedValue(undefined);
+const mockStop = vi.fn().mockReturnValue("ZmFrZQ==");
+const mockEnqueue = vi.fn();
+const mockPlayerStop = vi.fn();
+const mockSend = vi.fn();
+const mockConnect = vi.fn();
+const mockClose = vi.fn();
+let capturedOnMessage: ((msg: unknown) => void) | null = null;
+
+vi.mock("../lib/audio/micRecorder", () => ({
+  MicRecorder: vi.fn().mockImplementation(() => ({ start: mockStart, stop: mockStop })),
+}));
+
+vi.mock("../lib/audio/pcmPlayer", () => ({
+  PcmPlayer: vi.fn().mockImplementation(() => ({ enqueue: mockEnqueue, stop: mockPlayerStop })),
+}));
+
+let capturedOnClose: (() => void) | null = null;
+
+vi.mock("../lib/voiceSocket", () => ({
+  buildVoiceSocketUrl: vi.fn(() => "ws://fake/stream"),
+  VoiceSocket: vi.fn().mockImplementation(() => ({
+    onMessage: (handler: (msg: unknown) => void) => {
+      capturedOnMessage = handler;
+    },
+    onClose: (handler: () => void) => {
+      capturedOnClose = handler;
+    },
+    connect: mockConnect,
+    send: mockSend,
+    close: mockClose,
+  })),
+}));
+
+import { VoiceAssistant } from "../pages/VoiceAssistant";
+
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <AuthProvider>
+        <VoiceAssistant />
+      </AuthProvider>
+    </MemoryRouter>
+  );
+}
+
+describe("VoiceAssistant", () => {
+  beforeEach(() => {
+    localStorage.setItem("shiruvox_token", "fake-jwt");
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    capturedOnMessage = null;
+    capturedOnClose = null;
+    localStorage.clear();
+  });
+
+  it("connects the voice socket on mount", () => {
+    renderPage();
+    expect(mockConnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts recording on mic click, then sends the captured audio on the next click", async () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: /start talking/i }));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole("button", { name: /stop recording/i }));
+    await waitFor(() => expect(mockSend).toHaveBeenCalledWith({ type: "audio", pcm16: "ZmFrZQ==" }));
+  });
+
+  it("renders a user bubble on transcript and streams tokens into an assistant bubble", () => {
+    renderPage();
+
+    capturedOnMessage?.({ type: "transcript", text: "hello there" });
+    expect(screen.getByText("hello there")).toBeInTheDocument();
+
+    capturedOnMessage?.({ type: "thinking" });
+    capturedOnMessage?.({ type: "token", token: "Hi" });
+    capturedOnMessage?.({ type: "token", token: " back" });
+
+    expect(screen.getByText("Hi back")).toBeInTheDocument();
+  });
+
+  it("enqueues incoming audio chunks to the pcm player", () => {
+    renderPage();
+    capturedOnMessage?.({ type: "audio", sample_rate: 24000, pcm16: "ZmFrZQ==" });
+    expect(mockEnqueue).toHaveBeenCalledWith("ZmFrZQ==", 24000);
+  });
+
+  it("shows a disconnected notice if the socket closes unexpectedly", () => {
+    renderPage();
+    capturedOnClose?.();
+    expect(screen.getByText(/disconnected/i)).toBeInTheDocument();
+  });
+});
+```
+
+- [ ] **Step 22: Run test to verify it fails**
+
+Run: `npx vitest run src/__tests__/VoiceAssistant.test.tsx`
+Expected: FAIL — `Cannot find module '../pages/VoiceAssistant'`
+
+- [ ] **Step 23: Write `VoiceAssistant.tsx`**
+
+Create `frontend/src/pages/VoiceAssistant.tsx`:
+
+```tsx
+import { useEffect, useRef, useState } from "react";
+import { Mic, Square } from "lucide-react";
+
+import { Layout } from "../components/Layout";
+import { Button } from "../components/ui/Button";
+import { MarkdownMessage } from "../components/ui/MarkdownMessage";
+import { TOKEN_KEY } from "../lib/api";
+import { MicRecorder } from "../lib/audio/micRecorder";
+import { PcmPlayer } from "../lib/audio/pcmPlayer";
+import { buildVoiceSocketUrl, VoiceSocket, type VoiceServerMessage } from "../lib/voiceSocket";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
+
+type Turn = { id: string; role: "user" | "assistant"; content: string };
+type MicState = "idle" | "recording" | "speaking";
+
+export function VoiceAssistant() {
+  const [micState, setMicState] = useState<MicState>("idle");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [disconnected, setDisconnected] = useState(false);
+
+  const socketRef = useRef<VoiceSocket | null>(null);
+  const recorderRef = useRef(new MicRecorder());
+  const playerRef = useRef(new PcmPlayer());
+  const assistantTurnIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    function handleServerMessage(msg: VoiceServerMessage) {
+      if (msg.type === "transcript") {
+        setTurns((prev) => [...prev, { id: `user-${Date.now()}`, role: "user", content: msg.text }]);
+      } else if (msg.type === "thinking") {
+        const id = `assistant-${Date.now()}`;
+        assistantTurnIdRef.current = id;
+        setTurns((prev) => [...prev, { id, role: "assistant", content: "" }]);
+        setMicState("speaking");
+      } else if (msg.type === "token") {
+        const id = assistantTurnIdRef.current;
+        if (!id) return;
+        setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, content: t.content + msg.token } : t)));
+      } else if (msg.type === "audio") {
+        playerRef.current.enqueue(msg.pcm16, msg.sample_rate);
+      } else if (msg.type === "tts_finished") {
+        assistantTurnIdRef.current = null;
+        setMicState("idle");
+      }
+    }
+
+    const token = localStorage.getItem(TOKEN_KEY) ?? "";
+    const socket = new VoiceSocket(buildVoiceSocketUrl(API_BASE_URL, token));
+    socket.onMessage(handleServerMessage);
+    socket.onClose(() => setDisconnected(true));
+    socket.connect();
+    socketRef.current = socket;
+
+    return () => socket.close();
+  }, []);
+
+  async function handleMicClick() {
+    setError(null);
+
+    if (micState === "speaking") {
+      playerRef.current.stop();
+      socketRef.current?.send({ type: "barge_in" });
+    }
+
+    if (micState === "recording") {
+      const pcm16 = recorderRef.current.stop();
+      socketRef.current?.send({ type: "audio", pcm16 });
+      setMicState("idle");
+      return;
+    }
+
+    try {
+      await recorderRef.current.start();
+      setMicState("recording");
+    } catch {
+      setError("Microphone access was denied.");
+    }
+  }
+
+  const micLabel =
+    micState === "recording" ? "Stop recording" : micState === "speaking" ? "Interrupt and talk" : "Start talking";
+
+  return (
+    <Layout>
+      <div className="flex h-full flex-col items-center gap-4 overflow-y-auto p-6">
+        <h1 className="text-lg font-semibold text-fg">Voice Assistant</h1>
+
+        <Button
+          variant={micState === "recording" ? "danger" : "primary"}
+          onClick={handleMicClick}
+          aria-pressed={micState === "recording"}
+        >
+          <span className="flex items-center gap-1.5">
+            {micState === "recording" ? <Square size={14} aria-hidden="true" /> : <Mic size={14} aria-hidden="true" />}
+            {micLabel}
+          </span>
+        </Button>
+
+        {error && <p className="text-sm text-danger-fg">{error}</p>}
+        {disconnected && <p className="text-sm text-danger-fg">Disconnected from the voice assistant.</p>}
+
+        <div className="w-full max-w-2xl flex-1 space-y-3 overflow-y-auto">
+          {turns.map((turn) => (
+            <div key={turn.id} className={`flex ${turn.role === "user" ? "justify-end" : "justify-start"}`}>
+              <div
+                className={`max-w-[80%] rounded-lg border px-3 py-2 text-sm ${
+                  turn.role === "user" ? "border-accent bg-accent text-accent-fg" : "border-border bg-surface text-fg"
+                }`}
+              >
+                {turn.role === "assistant" ? (
+                  <MarkdownMessage content={turn.content || "..."} />
+                ) : (
+                  <p className="whitespace-pre-wrap">{turn.content}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Layout>
+  );
+}
+```
+
+- [ ] **Step 24: Run test to verify it passes**
+
+Run: `npx vitest run src/__tests__/VoiceAssistant.test.tsx`
+Expected: PASS (5 tests)
+
+- [ ] **Step 25: Add the `/voice` route**
+
+In `frontend/src/App.tsx`, add the import:
+
+```tsx
+import { VoiceAssistant } from "./pages/VoiceAssistant";
+```
+
+And add the route (next to the other `ProtectedRoute`-wrapped routes, before the catch-all `*` route):
+
+```tsx
+          <Route
+            path="/voice"
+            element={
+              <ProtectedRoute>
+                <VoiceAssistant />
+              </ProtectedRoute>
+            }
+          />
+```
+
+- [ ] **Step 26: Run the full suite + build**
+
+Run: `cd frontend && npm run build && npm test`
+Expected: build succeeds, all tests PASS (including the pre-existing suite — this task doesn't touch any file with a text-preservation constraint).
+
+- [ ] **Step 27: Manual check**
+
+Run: `npm run dev`, open `/voice`. Click "Start talking", grant mic permission, speak, click "Stop recording". Confirm: a user transcript bubble appears, then an assistant bubble streams in token-by-token, then spoken audio plays back. Click the mic again while the assistant is speaking and confirm playback stops immediately and a new recording starts (barge-in).
+
+- [ ] **Step 28: Commit**
+
+```bash
+git add frontend/src/pages/VoiceAssistant.tsx frontend/src/__tests__/VoiceAssistant.test.tsx frontend/src/App.tsx
+git commit -m "feat(frontend): add Voice Assistant page (mic capture, live transcript, TTS playback)"
+```
+
+---
+
+## Task 16: Final regression pass
 
 **Files:** none (verification only)
 
@@ -2928,7 +3873,7 @@ Expected: no output. (`AudioLibrary.tsx`/`AudioPlayer.tsx` are the documented fi
 - [ ] **Step 3: Manual browser pass**
 
 Run: `npm run dev`. For each of Light / Dark / System (toggle via the sidebar `ThemeSwitch`):
-- Visit `/sources`, `/search`, `/audio`, `/videocall`, `/pr-review`, `/login`, and a document/video workspace (all tabs: chat, notes, tags/study or transcript/explanation).
+- Visit `/sources`, `/search`, `/audio`, `/videocall`, `/pr-review`, `/voice`, `/login`, and a document/video workspace (all tabs: chat, notes, tags/study or transcript/explanation).
 - Confirm text is readable (no light-on-light or dark-on-dark), borders/surfaces are visually distinct, and the chat/explanation panels render markdown (bold, lists, code) instead of raw syntax.
 - With theme set to "System", change the OS theme and confirm the app follows live without a reload.
 
