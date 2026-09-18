@@ -9,6 +9,7 @@ import { PrReview } from "./pages/PrReview";
 import { Search } from "./pages/Search";
 import { Sources } from "./pages/Sources";
 import { VideoCall } from "./pages/VideoCall";
+import { VoiceAssistant } from "./pages/VoiceAssistant";
 import { Workspace } from "./pages/Workspace";
 import { ToastProvider } from "./components/ToastContext";
 import { ThemeProvider } from "./theme/ThemeContext";
@@ -74,6 +75,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <PrReview />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/voice"
+                element={
+                  <ProtectedRoute>
+                    <VoiceAssistant />
                   </ProtectedRoute>
                 }
               />

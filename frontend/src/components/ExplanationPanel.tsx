@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 
 import { getVideoBlocks, type VideoBlock } from "../lib/api";
+import { Badge } from "./ui/Badge";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
+import { MarkdownMessage } from "./ui/MarkdownMessage";
 
 function formatTimestamp(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
@@ -57,20 +61,15 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
   return (
     <div className="flex h-full flex-col p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-ink">Explanation</h3>
+        <h3 className="text-sm font-semibold text-fg">Explanation</h3>
         {blockCount > 0 && (
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => goToBlock(blockIndex - 1)}
-              disabled={blockIndex <= 0}
-              className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
-            >
+            <Button size="sm" onClick={() => goToBlock(blockIndex - 1)} disabled={blockIndex <= 0}>
               Prev
-            </button>
-            <div className="flex items-center gap-1 text-xs text-ink-faint">
+            </Button>
+            <div className="flex items-center gap-1 text-xs text-fg-muted">
               <span>Block</span>
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={blockCount}
@@ -79,60 +78,51 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
                   const value = Number(e.target.value);
                   if (Number.isFinite(value)) goToBlock(Math.floor(value) - 1);
                 }}
-                className="w-14 rounded-md border border-line px-1.5 py-1 text-center text-xs focus:border-accent focus:outline-none"
+                className="w-14 px-1.5 py-1 text-center text-xs"
               />
               <span>of {blockCount}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => goToBlock(blockIndex + 1)}
-              disabled={blockIndex >= blockCount - 1}
-              className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
-            >
+            <Button size="sm" onClick={() => goToBlock(blockIndex + 1)} disabled={blockIndex >= blockCount - 1}>
               Next
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
       <div className="flex-1 overflow-y-auto">
         {loading && (
-          <p className="text-sm text-ink-faint">
+          <p className="text-sm text-fg-muted">
             Generating explanation... on first view this covers the entire video, split into blocks, and
             may take anywhere from a few seconds to a couple of minutes for longer videos since it can
             require several AI calls over the full transcript.
           </p>
         )}
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {error && <p className="text-sm text-danger-fg">{error}</p>}
         {!loading && !error && block && (
           <div className="space-y-4">
             {block.start_seconds !== null && (
-              <p className="text-xs text-ink-faint">
+              <p className="text-xs text-fg-muted">
                 {formatTimestamp(block.start_seconds)}
                 {block.end_seconds !== null ? ` - ${formatTimestamp(block.end_seconds)}` : ""}
               </p>
             )}
             <div>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Explanation</h4>
-              <p className="whitespace-pre-wrap text-sm text-ink-dim">{block.explanation}</p>
+              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">Explanation</h4>
+              <MarkdownMessage content={block.explanation} />
             </div>
             {keyTerms.length > 0 && (
               <div>
-                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Key Terms</h4>
+                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">Key Terms</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {keyTerms.map((term) => (
-                    <span key={term} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-dim">
-                      {term}
-                    </span>
+                    <Badge key={term}>{term}</Badge>
                   ))}
                 </div>
               </div>
             )}
           </div>
         )}
-        {!loading && !error && !block && (
-          <p className="text-sm text-ink-faint">No explanation available for this video yet.</p>
-        )}
+        {!loading && !error && !block && <p className="text-sm text-fg-muted">No explanation available for this video yet.</p>}
       </div>
     </div>
   );

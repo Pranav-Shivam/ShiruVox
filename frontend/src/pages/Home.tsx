@@ -13,8 +13,8 @@ export function Home() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-semibold">ShiruVox</h1>
-      <p className="mt-2 text-ink-dim">Backend status: {status}</p>
+      <h1 className="text-2xl font-semibold text-fg">ShiruVox</h1>
+      <p className="mt-2 text-fg-muted">Backend status: {status}</p>
     </div>
   );
 }

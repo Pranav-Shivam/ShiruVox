@@ -8,6 +8,7 @@ import { NotesPanel } from "../components/NotesPanel";
 import { StudyPanel } from "../components/StudyPanel";
 import { TagsPanel } from "../components/TagsPanel";
 import { TranscriptPanel } from "../components/TranscriptPanel";
+import { Badge } from "../components/ui/Badge";
 import { getDocument, getVideo, type DocumentItem, type VideoItem } from "../lib/api";
 
 type Tab = "chat" | "notes" | "tags" | "study" | "transcript" | "explanation";
@@ -41,7 +42,7 @@ export function Workspace() {
   if (!type || !id || (type !== "document" && type !== "video")) {
     return (
       <Layout>
-        <div className="p-8 text-sm text-danger">Invalid source.</div>
+        <div className="p-8 text-sm text-danger-fg">Invalid source.</div>
       </Layout>
     );
   }
@@ -49,19 +50,17 @@ export function Workspace() {
   return (
     <Layout>
       <div className="flex h-screen flex-col">
-        <div className="border-b border-line bg-surface px-6 py-3">
-          <Link to="/sources" className="text-xs text-ink-faint hover:text-ink-dim">
+        <div className="border-b border-border bg-surface px-6 py-3">
+          <Link to="/sources" className="text-xs text-fg-muted hover:text-fg">
             &larr; Back to sources
           </Link>
           <div className="mt-1 flex items-center gap-2">
-            <h1 className="truncate text-lg font-semibold text-ink">{title || "Loading..."}</h1>
-            {status && (
-              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-faint">{status}</span>
-            )}
+            <h1 className="truncate text-lg font-semibold text-fg">{title || "Loading..."}</h1>
+            {status && <Badge>{status}</Badge>}
           </div>
         </div>
 
-        <div className="flex border-b border-line bg-surface px-6">
+        <div className="flex border-b border-border bg-surface px-6">
           {(type === "document"
             ? (["chat", "notes", "tags", "study"] as Tab[])
             : (["chat", "notes", "transcript", "explanation"] as Tab[])
@@ -70,8 +69,8 @@ export function Workspace() {
               key={t}
               type="button"
               onClick={() => setTab(t)}
-              className={`px-4 py-2 text-sm font-medium capitalize ${
-                tab === t ? "border-b-2 border-accent text-accent" : "text-ink-faint hover:text-ink-dim"
+              className={`px-4 py-2 text-sm font-medium capitalize transition ${
+                tab === t ? "border-b-2 border-accent text-fg" : "text-fg-muted hover:text-fg"
               }`}
             >
               {t}

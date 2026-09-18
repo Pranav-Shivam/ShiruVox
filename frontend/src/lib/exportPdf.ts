@@ -1,6 +1,7 @@
 import DOMPurify from "dompurify";
-import { marked } from "marked";
 import mermaid from "mermaid";
+
+import { parseAndSanitizeMarkdown } from "./markdown";
 
 /**
  * Markdown -> PDF export, ported from https://github.com/Pranav-Shivam/MD2PDF
@@ -11,15 +12,7 @@ import mermaid from "mermaid";
  * native "Save as PDF"). No server round-trip.
  */
 
-marked.setOptions({ breaks: true, gfm: true });
-
 const MERMAID_BLOCK_RE = /```mermaid([\s\S]*?)```/g;
-
-const HTML_SANITIZE_CONFIG = {
-  ADD_TAGS: ["div", "span"],
-  ADD_ATTR: ["id", "class", "style", "data-*"],
-  FORCE_BODY: false,
-};
 
 const SVG_SANITIZE_CONFIG = {
   ADD_TAGS: [
@@ -107,8 +100,7 @@ export async function renderMarkdownToSafeHtml(markdown: string): Promise<string
     return `<div class="mermaid-wrap" id="${id}"></div>`;
   });
 
-  const rawHtml = await marked.parse(withPlaceholders);
-  let safeHtml = DOMPurify.sanitize(rawHtml, HTML_SANITIZE_CONFIG);
+  let safeHtml = parseAndSanitizeMarkdown(withPlaceholders);
 
   if (mermaidBlocks.length > 0) {
     ensureMermaidInitialized();

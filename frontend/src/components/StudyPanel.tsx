@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 
 import { getPageSummary, type PageSummary } from "../lib/api";
+import { Badge } from "./ui/Badge";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
+import { MarkdownMessage } from "./ui/MarkdownMessage";
 
 export function StudyPanel({ documentId, pageCount }: { documentId: string; pageCount: number | null }) {
   const [pageNumber, setPageNumber] = useState(1);
@@ -49,19 +53,14 @@ export function StudyPanel({ documentId, pageCount }: { documentId: string; page
   return (
     <div className="flex h-full flex-col p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-ink">Study</h3>
+        <h3 className="text-sm font-semibold text-fg">Study</h3>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => goToPage(pageNumber - 1)}
-            disabled={pageNumber <= 1}
-            className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
-          >
+          <Button size="sm" onClick={() => goToPage(pageNumber - 1)} disabled={pageNumber <= 1}>
             Prev
-          </button>
-          <div className="flex items-center gap-1 text-xs text-ink-faint">
+          </Button>
+          <div className="flex items-center gap-1 text-xs text-fg-muted">
             <span>Page</span>
-            <input
+            <Input
               type="number"
               min={1}
               max={maxPage ?? undefined}
@@ -70,45 +69,38 @@ export function StudyPanel({ documentId, pageCount }: { documentId: string; page
                 const value = Number(e.target.value);
                 if (Number.isFinite(value)) goToPage(Math.floor(value));
               }}
-              className="w-14 rounded-md border border-line px-1.5 py-1 text-center text-xs focus:border-accent focus:outline-none"
+              className="w-14 px-1.5 py-1 text-center text-xs"
             />
             {maxPage && <span>of {maxPage}</span>}
           </div>
-          <button
-            type="button"
-            onClick={() => goToPage(pageNumber + 1)}
-            disabled={maxPage != null && pageNumber >= maxPage}
-            className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
-          >
+          <Button size="sm" onClick={() => goToPage(pageNumber + 1)} disabled={maxPage != null && pageNumber >= maxPage}>
             Next
-          </button>
+          </Button>
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {loading && !summary && <p className="text-sm text-ink-faint">Generating explanation... this can take a few seconds on first view.</p>}
-        {error && <p className="text-sm text-danger">{error}</p>}
+        {loading && !summary && <p className="text-sm text-fg-muted">Generating explanation... this can take a few seconds on first view.</p>}
+        {error && <p className="text-sm text-danger-fg">{error}</p>}
         {!loading && !error && summary && (
           <div className="space-y-4">
             <div>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Explanation</h4>
-              <p className="whitespace-pre-wrap text-sm text-ink">{summary.explanation}</p>
+              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">Explanation</h4>
+              <MarkdownMessage content={summary.explanation} />
             </div>
             {keyTerms.length > 0 && (
               <div>
-                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Key Terms</h4>
+                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">Key Terms</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {keyTerms.map((term) => (
-                    <span key={term} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-dim">
-                      {term}
-                    </span>
+                    <Badge key={term}>{term}</Badge>
                   ))}
                 </div>
               </div>
             )}
           </div>
         )}
-        {!loading && !error && !summary && <p className="text-sm text-ink-faint">No summary available for this page.</p>}
+        {!loading && !error && !summary && <p className="text-sm text-fg-muted">No summary available for this page.</p>}
       </div>
     </div>
   );

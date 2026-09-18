@@ -967,7 +967,21 @@ to:
 }
 ```
 
-(Leave every other line of `AudioLibrary.tsx` — text, classNames, structure — untouched. This page intentionally keeps its own fixed-dark aesthetic; only nav integration changes.)
+Leave every other line of `AudioLibrary.tsx` — text, classNames, structure — untouched. This page intentionally keeps its own fixed-dark aesthetic; only nav integration changes.
+
+Also update the file's leading comment, which is now stale (it claims the page intentionally stays outside `Layout`, which is no longer true after this step). Replace:
+```tsx
+// Standalone page: intentionally does NOT import Layout/App routing so this
+// module can compile and run on its own, ahead of being wired into the
+// shared shell (see task brief). It ports the drag-drop upload zone from
+// github.com/Pranav-Shivam/AudioPlayer's App.js, re-skinned with Tailwind.
+```
+with:
+```tsx
+// Ports the drag-drop upload zone from github.com/Pranav-Shivam/AudioPlayer's
+// App.js, re-skinned with Tailwind. Keeps its own fixed-dark aesthetic
+// (like AudioPlayer.tsx) rather than the neutral light/dark token system.
+```
 
 - [ ] **Step 3: Run the AudioLibrary test suite to confirm text/roles survived**
 
@@ -1348,7 +1362,7 @@ git commit -m "feat(frontend): redesign ChatPanel with tokens/primitives, render
 - Modify: `frontend/src/components/StudyPanel.tsx`
 
 **Interfaces:**
-- Consumes: `Button`, `Textarea`, `Badge`, `MarkdownMessage` (Tasks 3, 4, 6).
+- Consumes: `Button`, `Input`, `Textarea`, `Badge`, `MarkdownMessage` (Tasks 3, 4, 6).
 - Produces: no new exports.
 
 No existing tests cover these three files.
@@ -2486,9 +2500,6 @@ export function Sources() {
 ```
 
 `Card` is a plain `<div>` (Task 4) — it's used purely for the bordered/surfaced wrapper, with the real `<form>`/`<ul>` nested inside it, exactly as written above.
-              <ul className="divide-y divide-border">
-```
-(keep the matching `</ul></Card>` closing tags as already written).
 
 - [ ] **Step 2: Replace `Search.tsx`**
 
@@ -2583,7 +2594,7 @@ git commit -m "feat(frontend): redesign Sources/Search with tokens/primitives"
 - Modify: `frontend/src/pages/PrReview.tsx`
 
 **Interfaces:**
-- Consumes: `Button`, `Input`, `Textarea`, `Card` (Tasks 3, 4). Only JSX/className lines change; all functions (`loadPrDiff`, `diffLines`, etc.) and state stay exactly as-is.
+- Consumes: `Button` (Task 3). The raw `<input>`/`<textarea>` elements and card `<div>`s in this file are retinted in place via the mapping table below, not swapped for the `Input`/`Textarea`/`Card` components. Only JSX/className lines change; all functions (`loadPrDiff`, `diffLines`, etc.) and state stay exactly as-is.
 
 **Existing-test constraint (`PrReview.test.tsx`) — do not change:**
 - Placeholders: `"Organization"`, `"Project"`, `"Repository"`, `"Personal Access Token"`, `"PR number"`, and the conventions placeholder containing `"Always add a test"`.
@@ -2752,7 +2763,7 @@ git commit -m "feat(frontend): redesign PrReview with tokens/primitives"
 - Modify: `frontend/src/pages/VideoCall.tsx`
 
 **Interfaces:**
-- Consumes: `Button`, `Input`, `Textarea` (Tasks 3, 4). Only JSX/className lines change; all WebRTC/PeerJS logic stays exactly as-is.
+- Consumes: `Button` (Task 3). The raw `<input>`/`<textarea>` elements in this file are retinted in place via the mapping table below, not swapped for the `Input`/`Textarea` components. Only JSX/className lines change; all WebRTC/PeerJS logic stays exactly as-is.
 
 **Existing-test constraint (`VideoCall.test.tsx`) — do not change:**
 - Heading text: `"Video Call"`.

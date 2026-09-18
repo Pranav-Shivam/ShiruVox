@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 
 import { Layout } from "../components/Layout";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Input } from "../components/ui/Input";
 import { globalSearch, type SearchHit } from "../lib/api";
 
 export function Search() {
@@ -29,40 +32,34 @@ export function Search() {
   return (
     <Layout>
       <div className="mx-auto max-w-3xl p-8">
-        <h1 className="text-2xl font-semibold text-ink">Search</h1>
-        <p className="mt-1 text-sm text-ink-faint">Search across all of your documents and videos.</p>
+        <h1 className="text-2xl font-semibold text-fg">Search</h1>
+        <p className="mt-1 text-sm text-fg-muted">Search across all of your documents and videos.</p>
 
         <form onSubmit={handleSearch} className="mt-4 flex gap-2">
-          <input
+          <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="What are you looking for?"
-            className="flex-1 rounded-md border border-line px-3 py-2 text-sm focus:border-accent focus:outline-none"
+            className="flex-1"
           />
-          <button
-            type="submit"
-            disabled={searching || !query.trim()}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
-          >
+          <Button type="submit" variant="primary" disabled={searching || !query.trim()}>
             {searching ? "Searching..." : "Search"}
-          </button>
+          </Button>
         </form>
 
-        {error && <p className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
+        {error && <p className="mt-4 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg">{error}</p>}
 
         <div className="mt-6 space-y-3">
-          {searched && hits.length === 0 && !error && (
-            <p className="text-sm text-ink-faint">No results found.</p>
-          )}
+          {searched && hits.length === 0 && !error && <p className="text-sm text-fg-muted">No results found.</p>}
           {hits.map((hit) => (
-            <div key={hit.chunk_id} className="rounded-lg border border-line bg-surface p-4">
-              <p className="text-sm text-ink-dim">{hit.text}</p>
-              <p className="mt-2 text-xs text-ink-faint">
+            <Card key={hit.chunk_id} className="p-4">
+              <p className="text-sm text-fg">{hit.text}</p>
+              <p className="mt-2 text-xs text-fg-muted">
                 {hit.page_number != null && `Page ${hit.page_number}`}
                 {hit.timestamp_seconds != null &&
                   `${Math.floor(hit.timestamp_seconds / 60)}:${String(Math.floor(hit.timestamp_seconds % 60)).padStart(2, "0")}`}
               </p>
-            </div>
+            </Card>
           ))}
         </div>
       </div>
