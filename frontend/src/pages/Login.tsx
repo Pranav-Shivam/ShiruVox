@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
 import { loginUser, registerUser } from "../lib/api";
+import { Button } from "../components/ui/Button";
+import { Card } from "../components/ui/Card";
+import { Input } from "../components/ui/Input";
 
 export function Login() {
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -32,56 +35,52 @@ export function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold text-gray-900">ShiruVox</h1>
-        <p className="mt-1 text-sm text-gray-500">
+    <div className="flex min-h-screen items-center justify-center bg-bg">
+      <Card className="w-full max-w-sm p-8 shadow-sm">
+        <h1 className="text-2xl font-semibold text-fg">ShiruVox</h1>
+        <p className="mt-1 text-sm text-fg-muted">
           {mode === "login" ? "Log in to your account." : "Create a new account."}
         </p>
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-sm font-medium text-gray-700" htmlFor="email">
+            <label className="block text-sm font-medium text-fg" htmlFor="email">
               Email
             </label>
-            <input
+            <Input
               id="email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
+              className="mt-1 w-full"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700" htmlFor="password">
+            <label className="block text-sm font-medium text-fg" htmlFor="password">
               Password
             </label>
-            <input
+            <Input
               id="password"
               type="password"
               required
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
+              className="mt-1 w-full"
             />
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-danger-fg">{error}</p>}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-          >
+          <Button type="submit" variant="primary" disabled={busy} className="w-full">
             {busy ? "Please wait..." : mode === "login" ? "Log in" : "Register"}
-          </button>
+          </Button>
         </form>
 
         <button
           type="button"
-          className="mt-4 w-full text-center text-sm text-gray-500 hover:text-gray-800"
+          className="mt-4 w-full text-center text-sm text-fg-muted hover:text-fg"
           onClick={() => {
             setMode(mode === "login" ? "register" : "login");
             setError(null);
@@ -89,7 +88,7 @@ export function Login() {
         >
           {mode === "login" ? "Need an account? Register" : "Already have an account? Log in"}
         </button>
-      </div>
+      </Card>
     </div>
   );
 }
