@@ -30,6 +30,20 @@ describe("LlmProviderPicker", () => {
     expect(sessionStorage.getItem("shiruvox_llm_key")).toBe("sk-ant-test");
   });
 
+  it("switching provider clears the previous provider's API key", () => {
+    render(<LlmProviderPicker />, { wrapper: LlmSessionProvider });
+
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "anthropic" } });
+    fireEvent.change(screen.getByPlaceholderText(/api key/i), { target: { value: "sk-ant-test" } });
+    expect(sessionStorage.getItem("shiruvox_llm_key")).toBe("sk-ant-test");
+
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "gemini" } });
+
+    expect(sessionStorage.getItem("shiruvox_llm_provider")).toBe("gemini");
+    expect(sessionStorage.getItem("shiruvox_llm_key")).toBeNull();
+    expect(screen.getByPlaceholderText(/api key/i)).toHaveValue("");
+  });
+
   it("shows the Ollama recommendation chip when Ollama is selected", async () => {
     vi.spyOn(api, "getOllamaRecommendation").mockResolvedValue({
       success: true, message: "ok", data: { model: "phi4-mini:3.8b", vram_mb: 8192 },

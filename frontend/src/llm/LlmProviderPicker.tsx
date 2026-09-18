@@ -29,7 +29,7 @@ export function LlmProviderPicker() {
     <div className="flex flex-col gap-2">
       <select
         value={provider ?? ""}
-        onChange={(e) => setSession(e.target.value || null, apiKey)}
+        onChange={(e) => setSession(e.target.value || null, null)}
         className="rounded-md border border-line px-2 py-1 text-sm"
       >
         <option value="">Use server default</option>
