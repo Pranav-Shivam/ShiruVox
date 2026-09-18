@@ -21,8 +21,14 @@ export class VoiceSocket {
   private ws: WebSocket | null = null;
   private handler: ((msg: VoiceServerMessage) => void) | null = null;
   private closeHandler: (() => void) | null = null;
+  private readonly url: string;
 
-  constructor(private readonly url: string) {}
+  // Not a parameter-property (`constructor(private readonly url: string)`)
+  // because this repo's tsconfig sets `erasableSyntaxOnly: true`, which
+  // TypeScript 6's `tsc -b` rejects that shorthand under.
+  constructor(url: string) {
+    this.url = url;
+  }
 
   connect(): void {
     this.ws = new WebSocket(this.url);

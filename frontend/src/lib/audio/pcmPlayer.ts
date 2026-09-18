@@ -21,7 +21,13 @@ export class PcmPlayer {
     const float32 = int16ToFloat32(base64ToInt16(base64Pcm16));
 
     const buffer = ctx.createBuffer(1, float32.length, sampleRate);
-    buffer.copyToChannel(float32, 0);
+    // int16ToFloat32 always allocates a plain ArrayBuffer-backed Float32Array
+    // (`new Float32Array(length)`), but its signature returns the bare
+    // `Float32Array` type, which TS 6's DOM lib widens to
+    // `Float32Array<ArrayBufferLike>` — narrower than what
+    // AudioBuffer.copyToChannel's `Float32Array<ArrayBuffer>` parameter
+    // accepts. The cast reflects the actual runtime type.
+    buffer.copyToChannel(float32 as Float32Array<ArrayBuffer>, 0);
 
     const source = ctx.createBufferSource();
     source.buffer = buffer;

@@ -19,7 +19,12 @@ class FakeWebSocket {
   onclose: (() => void) | null = null;
   send = vi.fn();
   close = vi.fn();
-  constructor(public url: string) {
+  url: string;
+  // Not a parameter-property (`constructor(public url: string)`) because
+  // this repo's tsconfig sets `erasableSyntaxOnly: true`, which TypeScript
+  // 6's `tsc -b` rejects that shorthand under.
+  constructor(url: string) {
+    this.url = url;
     FakeWebSocket.instances.push(this);
   }
 }
