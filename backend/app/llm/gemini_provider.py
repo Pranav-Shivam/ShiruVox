@@ -14,9 +14,19 @@ class GeminiProvider(LLMProvider):
         self._client = genai.Client(api_key=api_key)
         self.default_model = get_settings().llm_gemini_default_model
 
+    @staticmethod
+    def _to_gemini_contents(messages: list["ChatMessage"]):
+        from google.genai import types
+        parts = []
+        for m in messages:
+            parts.append(f"{m.role}: {m.content}")
+            if m.image is not None:
+                parts.append(types.Part.from_bytes(data=m.image, mime_type="image/png"))
+        return parts
+
     def complete(self, messages: list[ChatMessage], model: Optional[str] = None) -> CompletionResult:
         chosen_model = model or self.default_model
-        prompt = "\n\n".join(f"{m.role}: {m.content}" for m in messages)
+        prompt = self._to_gemini_contents(messages)
         try:
             response = self._client.models.generate_content(model=chosen_model, contents=prompt)
         except genai_errors.APIError as exc:
@@ -26,7 +36,7 @@ class GeminiProvider(LLMProvider):
 
     def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
         chosen_model = model or self.default_model
-        prompt = "\n\n".join(f"{m.role}: {m.content}" for m in messages)
+        prompt = self._to_gemini_contents(messages)
         yielded = False
         try:
             for chunk in self._client.models.generate_content_stream(model=chosen_model, contents=prompt):

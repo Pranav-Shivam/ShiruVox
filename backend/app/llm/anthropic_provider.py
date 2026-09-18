@@ -14,10 +14,21 @@ class AnthropicProvider(LLMProvider):
         self._client = Anthropic(api_key=api_key)
         self.default_model = get_settings().llm_anthropic_default_model
 
+    @staticmethod
+    def _to_anthropic_content(message: "ChatMessage"):
+        import base64
+        if message.image is None:
+            return message.content
+        encoded = base64.b64encode(message.image).decode("ascii")
+        return [
+            {"type": "text", "text": message.content},
+            {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": encoded}},
+        ]
+
     def complete(self, messages: list[ChatMessage], model: Optional[str] = None) -> CompletionResult:
         chosen_model = model or self.default_model
         system_parts = [m.content for m in messages if m.role == "system"]
-        turns = [{"role": m.role, "content": m.content} for m in messages if m.role != "system"]
+        turns = [{"role": m.role, "content": self._to_anthropic_content(m)} for m in messages if m.role != "system"]
         kwargs = {"model": chosen_model, "max_tokens": 1024, "messages": turns}
         if system_parts:
             kwargs["system"] = "\n".join(system_parts)
@@ -33,7 +44,7 @@ class AnthropicProvider(LLMProvider):
     def stream(self, messages: list[ChatMessage], model: Optional[str] = None) -> Iterator[str]:
         chosen_model = model or self.default_model
         system_parts = [m.content for m in messages if m.role == "system"]
-        turns = [{"role": m.role, "content": m.content} for m in messages if m.role != "system"]
+        turns = [{"role": m.role, "content": self._to_anthropic_content(m)} for m in messages if m.role != "system"]
         kwargs = {"model": chosen_model, "max_tokens": 1024, "messages": turns}
         if system_parts:
             kwargs["system"] = "\n".join(system_parts)
