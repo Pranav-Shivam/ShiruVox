@@ -9,9 +9,14 @@ Two related features, one spec (share the same provider-resolution plumbing):
    time after — no storage, expires on logout. Falls back to the server's
    `.env` key when the user supplies none.
 2. Fix image-only PDFs (scanned pages, no text layer) currently failing
-   ingestion by transcribing them with a vision-capable LLM instead of
-   traditional OCR (Tesseract benchmarks near-zero on math/diagrams; vision
-   LLMs 77-83% per olmOCR-Bench — see prior research in this thread).
+   ingestion by transcribing them with a vision model instead of
+   traditional OCR (Tesseract benchmarks near-zero on math/diagrams).
+   Primary engine: self-hosted **Unlimited-OCR** (baidu/Unlimited-OCR,
+   MIT, 3B-A0.5B MoE, 93.92% overall on OmniDocBench v1.6, 95.79% on
+   formula/math — beats GPT-4o, Gemini-2.5-Pro, and general vision-LLM
+   APIs on document OCR specifically). Falls back to the session-provider
+   vision LLM (OpenAI/Anthropic/Gemini vision input) when no GPU is
+   available to run it.
 
 Embeddings are excluded from provider choice in both features — confirmed
 `app/vectorstore/embedding.py` has no dependency on `app/llm`'s registry, so
@@ -99,32 +104,63 @@ downstream provider call exactly as an invalid `.env` key would today — no
 new error path, existing error propagation (surfaced to the calling
 endpoint, then to the frontend's existing error toast/state) covers it.
 
-## Architecture: vision-based OCR for image-only PDFs
+## Architecture: hybrid vision OCR for image-only PDFs
 
 **Trigger:** `backend/app/documents/service.py`'s `_extract_pages` — for
 each page where `page.get_text()` returns empty/whitespace-only (the exact
 condition already observed failing for image-only PDFs), fall back to
-rendering that page to an image and transcribing it with a vision-capable
-LLM, instead of leaving the page's text empty.
+rendering that page to an image and transcribing it, instead of leaving the
+page's text empty.
 
 **Rendering:** `page.get_pixmap(dpi=150).tobytes("png")` (same API already
 used elsewhere in this codebase for page rasterization) — 150 DPI matches
 what was used during this thread's manual inspection of the user's actual
 PDF and was legible for math/diagrams/watermarked pages.
 
-**Transcription call:** extends `backend/app/llm/base.py`'s `ChatMessage`
-dataclass (currently `{role: str, content: str}`, text-only) with an
-optional `image: bytes | None = None` field. `LLMProvider.complete()`
+**Engine selection (per document, decided once at ingestion start):**
+
+1. Call the existing nvidia-smi check (same helper as the Ollama
+   recommendation endpoint). GPU detected → attempt the local Unlimited-OCR
+   service (below); no GPU, or the service isn't reachable → session-
+   provider vision LLM (below).
+2. Reachability check: a short-timeout (2s) HTTP call to the local OCR
+   service's health/models endpoint before committing to it for the whole
+   document — avoids a slow per-page timeout cascade if the container isn't
+   running.
+
+**Primary engine — self-hosted Unlimited-OCR:**
+
+- New `docker-compose.ocr.yml`, mirroring the existing
+  `docker-compose.voice.yml` GPU-container pattern: one service running
+  `vllm/vllm-openai:unlimited-ocr` serving `baidu/Unlimited-OCR`, exposing
+  an OpenAI-compatible chat-completions endpoint with image input, on a
+  fixed local port (`8100`).
+- Backend gains `backend/app/ocr/client.py` — a thin OpenAI-compatible HTTP
+  client pointed at `http://localhost:8100`, independent of
+  `app/llm/registry.py` (this is a dedicated single-purpose OCR engine, not
+  a general chat provider, so it does not go through session-provider/BYOK
+  resolution at all).
+- Multi-page PDFs are sent as a single multi-image call
+  (`infer_multi`-equivalent via the OpenAI-compatible endpoint, one image
+  per page in one request) rather than one call per page, matching the
+  model's native long-horizon batch design and avoiding N round-trips.
+
+**Fallback engine — session-provider vision LLM:** extends
+`backend/app/llm/base.py`'s `ChatMessage` dataclass (currently
+`{role: str, content: str}`, text-only) with an optional
+`image: bytes | None = None` field. `LLMProvider.complete()`
 implementations for the vision-capable providers (OpenAI, Anthropic,
 Gemini) pass the image through to their respective vision-input APIs when
-present; Ollama's implementation raises `NotSupportedError` if a vision
-call is attempted against a non-vision local model (no image support
-assumed for the local path — Ollama vision models exist but are out of
-scope here; user's session provider choice governs this call the same as
-any other, so if they've selected Ollama, OCR simply isn't available for
-that session and the page is left empty, same as today's behavior).
+present; Ollama's implementation raises `NotSupportedError` for a vision
+call (no local vision-model support in scope — if the user's session
+provider is Ollama and no GPU-hosted Unlimited-OCR is available either,
+the page is left empty, same as today's behavior). Uses the same
+session-provider/BYOK resolution as every other LLM call site (header
+override → server default), per the "except embedding" / "applies to all
+tasks" requirement — this fallback path only, not the primary engine.
 
-Prompt (fixed, not user-configurable):
+Shared prompt (fixed, not user-configurable, used verbatim by both
+engines):
 ```
 Transcribe this document page completely and exactly as written. Include
 all text, mathematical notation (using LaTeX where applicable), and
@@ -132,32 +168,35 @@ pseudocode. Describe diagrams and figures in [brackets] at the point they
 appear. Ignore watermarks. Output only the transcription, no commentary.
 ```
 
-**Provider selection for OCR:** uses the same session-provider/BYOK
-resolution as every other LLM call site (header override → server default),
-per the "except embedding" / "applies to all tasks" requirement — no
-separate OCR-specific provider setting.
-
-**Failure mode:** if the vision call fails (no key configured for a
-vision-capable provider, rate limit, network error), that page's text stays
-empty and ingestion proceeds with whatever pages did succeed — matches
-today's per-page tolerance in `_extract_pages`, no change to the
-all-or-nothing document-level `"failed"` status logic already in
-`_process_and_index`.
+**Failure mode:** if the chosen engine's call fails (service down mid-
+request, no key configured for the fallback's vision-capable provider,
+rate limit, network error), that page's text stays empty and ingestion
+proceeds with whatever pages did succeed — matches today's per-page
+tolerance in `_extract_pages`, no change to the all-or-nothing document-
+level `"failed"` status logic already in `_process_and_index`. No
+mid-document retry from the primary engine to the fallback — the engine
+choice is made once per document, per the selection step above.
 
 **Latency:** `upload`/`refresh_document` in
 `backend/api/v1/documents/routes.py` are synchronous within the HTTP
-request/response cycle (confirmed, no job queue exists) — a vision call per
-image-only page adds real wall-clock time to the upload request. Accepted
-as-is; no background job queue is in scope for this spec.
+request/response cycle (confirmed, no job queue exists) — an OCR call adds
+real wall-clock time to the upload request either way. Unlimited-OCR's
+multi-page single-pass design keeps this bounded even for long documents;
+the fallback engine's cost still scales per page. Accepted as-is; no
+background job queue is in scope for this spec.
 
 ## Testing
 
 - Backend: `registry.get_provider()` — with `api_key` given, returns two
   distinct instances across two calls (not cached); with `api_key` omitted,
   returns the same cached instance as today.
-- Backend: `_extract_pages` — page with empty `get_text()` triggers the
-  vision fallback exactly once per such page; page with real text never
-  calls the vision path.
+- Backend: `_extract_pages` — page with empty `get_text()` triggers OCR
+  exactly once per such page; page with real text never calls either
+  engine.
+- Backend: engine-selection step — GPU present + local OCR service
+  reachable → Unlimited-OCR chosen; GPU present + service unreachable →
+  falls back to vision LLM; no GPU → falls back to vision LLM directly
+  (mock both the nvidia-smi check and the health-check HTTP call).
 - Backend: Ollama-recommendation endpoint — unit test the VRAM-tier mapping
   function directly (mock `nvidia-smi` output strings for each tier, and a
   "command not found" case).
@@ -178,4 +217,10 @@ as-is; no background job queue is in scope for this spec.
   present; the no-key path is byte-for-byte today's behavior.
 - Ollama recommendation is advisory only — no auto-pull, no auto-select.
 - OCR vision prompt is the fixed string above — not user-configurable in
-  this spec.
+  this spec, and identical across both OCR engines.
+- Unlimited-OCR (`app/ocr/client.py`) never goes through
+  `app/llm/registry.py`'s session-provider/BYOK resolution — it is a
+  dedicated local OCR engine, not a general chat provider. Only the
+  fallback path uses session-provider resolution.
+- Engine choice for OCR is decided once per document at ingestion start,
+  never re-decided mid-document.
