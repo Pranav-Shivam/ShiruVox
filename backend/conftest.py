@@ -32,6 +32,7 @@ def _cleanup_users_table():
         "public.shiruvox_documents",
         "public.shiruvox_tags",
         "public.shiruvox_videos",
+        "public.shiruvox_audio",
         "public.shiruvox_conversations",
         "public.shiruvox_messages",
         "public.shiruvox_notes",
