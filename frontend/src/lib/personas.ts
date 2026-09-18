@@ -11,9 +11,24 @@ export type Persona = {
 };
 
 export const PERSONAS: Persona[] = [
-  { id: "pranav", name: "Pranav", level: "expert", colorClass: "bg-purple-50 border-purple-200 text-purple-900" },
-  { id: "lucas", name: "Lucas", level: "beginner", colorClass: "bg-blue-50 border-blue-200 text-blue-900" },
-  { id: "marcus", name: "Marcus", level: "advanced", colorClass: "bg-amber-50 border-amber-200 text-amber-900" },
+  {
+    id: "pranav",
+    name: "Pranav",
+    level: "expert",
+    colorClass: "bg-persona-purple-soft border-persona-purple text-persona-purple",
+  },
+  {
+    id: "lucas",
+    name: "Lucas",
+    level: "beginner",
+    colorClass: "bg-persona-blue-soft border-persona-blue text-persona-blue",
+  },
+  {
+    id: "marcus",
+    name: "Marcus",
+    level: "advanced",
+    colorClass: "bg-persona-amber-soft border-persona-amber text-persona-amber",
+  },
 ];
 
 export function personaById(id: string | null | undefined): Persona | undefined {

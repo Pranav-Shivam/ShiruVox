@@ -69,6 +69,12 @@ Open `http://localhost:5173` → register → upload a PDF or paste a YouTube UR
 
 Backend voice subsystem (WebSocket session, agent router/planner, tool registry, STT/TTS clients, short/long-term memory) is fully implemented but the live STT/TTS runtime setup is parked — not urgent, revisit later. Resume-state for both the local-GPU path and the Docker+WSL2 path is documented in `docs/PROJECT_STATUS.md`. No frontend voice UI exists yet either.
 
+Docker is used only for the STT/TTS model containers (`backend/services/stt`, `backend/services/tts`) — backend/Postgres/Chroma/Ollama stay plain local dev. Requires an NVIDIA GPU + nvidia-docker.
+
+```
+docker compose -f docker-compose.voice.yml up --build
+```
+
 ## Repo layout
 
 ```

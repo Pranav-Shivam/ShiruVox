@@ -213,33 +213,33 @@ async function loadPrDiff(creds: AdoCredentials, prId: string): Promise<{ pr: Ad
 }
 
 function opRowClass(type: DiffOp["type"]): string {
-  if (type === "add") return "bg-green-50";
-  if (type === "remove") return "bg-red-50";
+  if (type === "add") return "bg-success-soft";
+  if (type === "remove") return "bg-danger-soft";
   return "";
 }
 
 function FileDiffView({ file }: { file: FileDiff }) {
   const [open, setOpen] = useState(true);
   return (
-    <div className="rounded-lg border border-gray-200 bg-white">
+    <div className="rounded-lg border border-line bg-surface">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-mono text-gray-800"
+        className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-mono text-ink-dim"
       >
         <span className="truncate">{file.path}</span>
-        <span className="ml-2 flex-shrink-0 text-xs text-gray-400">{open ? "Hide" : "Show"}</span>
+        <span className="ml-2 flex-shrink-0 text-xs text-ink-faint">{open ? "Hide" : "Show"}</span>
       </button>
       {open && (
-        <div className="max-h-96 overflow-auto border-t border-gray-100">
+        <div className="max-h-96 overflow-auto border-t border-line">
           <table className="w-full border-collapse text-xs font-mono">
             <tbody>
               {file.ops.map((op, idx) => (
                 <tr key={idx} className={opRowClass(op.type)}>
-                  <td className="w-10 select-none border-r border-gray-100 px-2 text-right text-gray-400">
+                  <td className="w-10 select-none border-r border-line px-2 text-right text-ink-faint">
                     {op.oldLine ?? ""}
                   </td>
-                  <td className="w-10 select-none border-r border-gray-100 px-2 text-right text-gray-400">
+                  <td className="w-10 select-none border-r border-line px-2 text-right text-ink-faint">
                     {op.newLine ?? ""}
                   </td>
                   <td className="whitespace-pre px-2 py-0.5">
@@ -258,25 +258,25 @@ function FileDiffView({ file }: { file: FileDiff }) {
 
 function classificationClass(classification: string): string {
   const c = classification.toLowerCase();
-  if (c === "red") return "bg-red-100 text-red-700";
-  if (c === "green") return "bg-green-100 text-green-700";
-  return "bg-yellow-100 text-yellow-700";
+  if (c === "red") return "bg-danger-soft text-danger";
+  if (c === "green") return "bg-success-soft text-success";
+  return "bg-warn-soft text-warn";
 }
 
 function FindingList({ title, findings }: { title: string; findings: PrFinding[] }) {
   if (findings.length === 0) return null;
   return (
     <div className="mt-3">
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{title}</h4>
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-faint">{title}</h4>
       <ul className="mt-1 space-y-2">
         {findings.map((finding, idx) => (
-          <li key={idx} className="rounded-md border border-gray-200 px-3 py-2 text-sm">
-            <p className="font-mono text-xs text-gray-500">
+          <li key={idx} className="rounded-md border border-line px-3 py-2 text-sm">
+            <p className="font-mono text-xs text-ink-faint">
               {finding.file}
               {finding.line != null ? `:${finding.line}` : ""}
             </p>
-            <p className="text-gray-800">{finding.issue}</p>
-            {finding.suggestion && <p className="mt-1 text-gray-500">Suggestion: {finding.suggestion}</p>}
+            <p className="text-ink-dim">{finding.issue}</p>
+            {finding.suggestion && <p className="mt-1 text-ink-faint">Suggestion: {finding.suggestion}</p>}
           </li>
         ))}
       </ul>
@@ -362,39 +362,39 @@ export function PrReview() {
   return (
     <Layout>
       <div className="mx-auto max-w-5xl p-8">
-        <h1 className="text-2xl font-semibold text-gray-900">PR Review</h1>
-        <p className="mt-1 text-sm text-gray-500">
+        <h1 className="text-2xl font-semibold text-ink">PR Review</h1>
+        <p className="mt-1 text-sm text-ink-faint">
           AI-assisted Azure DevOps pull request review. Your PAT is used only in this browser tab to talk directly
           to Azure DevOps and is never sent to ShiruVox&apos;s backend.
         </p>
 
-        <div className="mt-6 rounded-lg border border-gray-200 bg-white p-4">
-          <h2 className="text-sm font-semibold text-gray-800">Azure DevOps connection</h2>
+        <div className="mt-6 rounded-lg border border-line bg-surface p-4">
+          <h2 className="text-sm font-semibold text-ink-dim">Azure DevOps connection</h2>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               value={creds.org}
               onChange={(e) => setCreds({ ...creds, org: e.target.value })}
               placeholder="Organization"
-              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-md border border-line px-3 py-2 text-sm"
             />
             <input
               value={creds.project}
               onChange={(e) => setCreds({ ...creds, project: e.target.value })}
               placeholder="Project"
-              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-md border border-line px-3 py-2 text-sm"
             />
             <input
               value={creds.repo}
               onChange={(e) => setCreds({ ...creds, repo: e.target.value })}
               placeholder="Repository"
-              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-md border border-line px-3 py-2 text-sm"
             />
             <input
               value={creds.pat}
               onChange={(e) => setCreds({ ...creds, pat: e.target.value })}
               placeholder="Personal Access Token"
               type="password"
-              className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-md border border-line px-3 py-2 text-sm"
             />
           </div>
 
@@ -403,39 +403,39 @@ export function PrReview() {
               value={prId}
               onChange={(e) => setPrId(e.target.value)}
               placeholder="PR number"
-              className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm"
+              className="flex-1 rounded-md border border-line px-3 py-2 text-sm"
             />
             <button
               type="submit"
               disabled={loadingPr || !creds.org || !creds.project || !creds.repo || !creds.pat || !prId.trim()}
-              className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+              className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
             >
               {loadingPr ? "Loading..." : "Load PR"}
             </button>
           </form>
-          {loadError && <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
+          {loadError && <p className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{loadError}</p>}
         </div>
 
-        <div className="mt-6 rounded-lg border border-gray-200 bg-white p-4">
-          <h2 className="text-sm font-semibold text-gray-800">Team conventions</h2>
-          <p className="mt-1 text-xs text-gray-500">One convention per line. Saved locally in this browser.</p>
+        <div className="mt-6 rounded-lg border border-line bg-surface p-4">
+          <h2 className="text-sm font-semibold text-ink-dim">Team conventions</h2>
+          <p className="mt-1 text-xs text-ink-faint">One convention per line. Saved locally in this browser.</p>
           <textarea
             value={conventionsText}
             onChange={(e) => setConventionsText(e.target.value)}
             rows={3}
-            className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+            className="mt-2 w-full rounded-md border border-line px-3 py-2 text-sm"
             placeholder="e.g. Always add a test for bug fixes."
           />
         </div>
 
         {pr && (
           <div className="mt-6">
-            <div className="rounded-lg border border-gray-200 bg-white p-4">
-              <h2 className="text-lg font-semibold text-gray-900">
+            <div className="rounded-lg border border-line bg-surface p-4">
+              <h2 className="text-lg font-semibold text-ink">
                 #{pr.pullRequestId}: {pr.title}
               </h2>
-              {pr.description && <p className="mt-1 text-sm text-gray-600">{pr.description}</p>}
-              <p className="mt-1 text-xs text-gray-400">
+              {pr.description && <p className="mt-1 text-sm text-ink-dim">{pr.description}</p>}
+              <p className="mt-1 text-xs text-ink-faint">
                 {pr.sourceRefName} &rarr; {pr.targetRefName}
               </p>
 
@@ -444,14 +444,14 @@ export function PrReview() {
                 onChange={(e) => setReviewerNotes(e.target.value)}
                 rows={2}
                 placeholder="Optional reviewer notes for the AI (not saved)"
-                className="mt-3 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                className="mt-3 w-full rounded-md border border-line px-3 py-2 text-sm"
               />
 
               <button
                 type="button"
                 onClick={handleRunReview}
                 disabled={runningReview || fileDiffs.length === 0}
-                className="mt-3 rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+                className="mt-3 rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
               >
                 {runningReview ? "Running AI review..." : "Run AI Review"}
               </button>
@@ -459,11 +459,11 @@ export function PrReview() {
                   thread, and voting on the PR, are out of scope for this pass - see
                   revamp_shiruvox.md Phase 5. review.post_comment already contains a
                   ready-to-post markdown comment for whenever that's built. */}
-              {reviewError && <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{reviewError}</p>}
+              {reviewError && <p className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{reviewError}</p>}
             </div>
 
             <div className="mt-4 space-y-3">
-              <h3 className="text-sm font-semibold text-gray-800">Diff ({fileDiffs.length} file(s))</h3>
+              <h3 className="text-sm font-semibold text-ink-dim">Diff ({fileDiffs.length} file(s))</h3>
               {fileDiffs.map((file) => (
                 <FileDiffView key={file.path} file={file} />
               ))}
@@ -472,16 +472,16 @@ export function PrReview() {
         )}
 
         {review && (
-          <div className="mt-6 rounded-lg border border-gray-200 bg-white p-4">
+          <div className="mt-6 rounded-lg border border-line bg-surface p-4">
             <div className="flex flex-wrap items-center gap-3">
               <span className={`rounded-full px-3 py-1 text-sm font-medium ${classificationClass(review.classification)}`}>
                 {review.classification}
               </span>
-              <span className="text-sm text-gray-700">Health score: {review.health_score}/100</span>
-              <span className="text-sm text-gray-700">
+              <span className="text-sm text-ink-dim">Health score: {review.health_score}/100</span>
+              <span className="text-sm text-ink-dim">
                 Effort: {review.effort_estimate.label} ({review.effort_estimate.minutes_range})
               </span>
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-ink-faint">
                 {review.provider}/{review.model}
                 {/* TODO: cost tracking (token usage/budget), like the source app's
                     localStorage-persisted running total, is out of scope for this
@@ -489,8 +489,8 @@ export function PrReview() {
               </span>
             </div>
 
-            <p className="mt-3 text-sm text-gray-800">{review.summary}</p>
-            {review.walkthrough && <p className="mt-2 text-sm text-gray-600">{review.walkthrough}</p>}
+            <p className="mt-3 text-sm text-ink-dim">{review.summary}</p>
+            {review.walkthrough && <p className="mt-2 text-sm text-ink-dim">{review.walkthrough}</p>}
 
             <FindingList title="Must fix" findings={review.must_fix} />
             <FindingList title="Should fix" findings={review.should_fix} />
@@ -499,10 +499,10 @@ export function PrReview() {
 
             {review.blast_radius.affected_areas.length > 0 && (
               <div className="mt-3">
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Blast radius</h4>
-                <p className="mt-1 text-sm text-gray-700">{review.blast_radius.affected_areas.join(", ")}</p>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Blast radius</h4>
+                <p className="mt-1 text-sm text-ink-dim">{review.blast_radius.affected_areas.join(", ")}</p>
                 {review.blast_radius.risk_note && (
-                  <p className="mt-1 text-sm text-gray-500">{review.blast_radius.risk_note}</p>
+                  <p className="mt-1 text-sm text-ink-faint">{review.blast_radius.risk_note}</p>
                 )}
               </div>
             )}

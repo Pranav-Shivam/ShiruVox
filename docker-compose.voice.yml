@@ -9,9 +9,23 @@ services:
       - "8101:8101"
     environment:
       STT_MODEL: base.en
-      STT_DEVICE: cpu
-      STT_COMPUTE_TYPE: int8
+      STT_DEVICE: cuda
+      STT_COMPUTE_TYPE: float16
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
   tts:
     build: backend/services/tts
     ports:
       - "8102:8102"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

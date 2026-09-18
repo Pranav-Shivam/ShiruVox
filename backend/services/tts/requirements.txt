@@ -1,5 +1,10 @@
-# Base install (CPU-only, works cross-platform, used by docker-compose.voice.yml's
-# Linux container build): pip install -r requirements.txt
+# Base install: pip install -r requirements.txt
+#
+# docker-compose.voice.yml's container now builds FROM an nvidia/cuda base
+# image and installs the CUDA build of torch directly (see Dockerfile), and
+# requests a GPU via deploy.resources.reservations.devices — needs
+# nvidia-container-toolkit on the Docker host. CPU fallback: change the
+# Dockerfile's base back to python:3.11-slim and drop the torch cu121 install.
 #
 # GPU (CUDA) install for local (non-Docker) runs on a machine with an NVIDIA GPU,
 # e.g. this dev machine's RTX 4060 — Kokoro runs on PyTorch, so install the

@@ -57,18 +57,18 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
   return (
     <div className="flex h-full flex-col p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-800">Explanation</h3>
+        <h3 className="text-sm font-semibold text-ink">Explanation</h3>
         {blockCount > 0 && (
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => goToBlock(blockIndex - 1)}
               disabled={blockIndex <= 0}
-              className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+              className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
             >
               Prev
             </button>
-            <div className="flex items-center gap-1 text-xs text-gray-500">
+            <div className="flex items-center gap-1 text-xs text-ink-faint">
               <span>Block</span>
               <input
                 type="number"
@@ -79,7 +79,7 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
                   const value = Number(e.target.value);
                   if (Number.isFinite(value)) goToBlock(Math.floor(value) - 1);
                 }}
-                className="w-14 rounded-md border border-gray-300 px-1.5 py-1 text-center text-xs focus:border-gray-500 focus:outline-none"
+                className="w-14 rounded-md border border-line px-1.5 py-1 text-center text-xs focus:border-accent focus:outline-none"
               />
               <span>of {blockCount}</span>
             </div>
@@ -87,7 +87,7 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
               type="button"
               onClick={() => goToBlock(blockIndex + 1)}
               disabled={blockIndex >= blockCount - 1}
-              className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+              className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
             >
               Next
             </button>
@@ -97,31 +97,31 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
 
       <div className="flex-1 overflow-y-auto">
         {loading && (
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-ink-faint">
             Generating explanation... on first view this covers the entire video, split into blocks, and
             may take anywhere from a few seconds to a couple of minutes for longer videos since it can
             require several AI calls over the full transcript.
           </p>
         )}
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
         {!loading && !error && block && (
           <div className="space-y-4">
             {block.start_seconds !== null && (
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-ink-faint">
                 {formatTimestamp(block.start_seconds)}
                 {block.end_seconds !== null ? ` - ${formatTimestamp(block.end_seconds)}` : ""}
               </p>
             )}
             <div>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Explanation</h4>
-              <p className="whitespace-pre-wrap text-sm text-gray-800">{block.explanation}</p>
+              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Explanation</h4>
+              <p className="whitespace-pre-wrap text-sm text-ink-dim">{block.explanation}</p>
             </div>
             {keyTerms.length > 0 && (
               <div>
-                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Key Terms</h4>
+                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Key Terms</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {keyTerms.map((term) => (
-                    <span key={term} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+                    <span key={term} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-dim">
                       {term}
                     </span>
                   ))}
@@ -131,7 +131,7 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
           </div>
         )}
         {!loading && !error && !block && (
-          <p className="text-sm text-gray-500">No explanation available for this video yet.</p>
+          <p className="text-sm text-ink-faint">No explanation available for this video yet.</p>
         )}
       </div>
     </div>

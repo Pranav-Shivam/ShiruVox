@@ -10,72 +10,78 @@ import { Search } from "./pages/Search";
 import { Sources } from "./pages/Sources";
 import { VideoCall } from "./pages/VideoCall";
 import { Workspace } from "./pages/Workspace";
+import { ToastProvider } from "./components/ToastContext";
+import { ThemeProvider } from "./theme/ThemeContext";
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route
-            path="/home"
-            element={
-              <ProtectedRoute>
-                <Home />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/sources"
-            element={
-              <ProtectedRoute>
-                <Sources />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/sources/:type/:id"
-            element={
-              <ProtectedRoute>
-                <Workspace />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/search"
-            element={
-              <ProtectedRoute>
-                <Search />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/audio"
-            element={
-              <ProtectedRoute>
-                <AudioLibrary />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/videocall"
-            element={
-              <ProtectedRoute>
-                <VideoCall />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/pr-review"
-            element={
-              <ProtectedRoute>
-                <PrReview />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="*" element={<Navigate to="/sources" replace />} />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
+    <ThemeProvider>
+      <ToastProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route
+                path="/home"
+                element={
+                  <ProtectedRoute>
+                    <Home />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/sources"
+                element={
+                  <ProtectedRoute>
+                    <Sources />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/sources/:type/:id"
+                element={
+                  <ProtectedRoute>
+                    <Workspace />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/search"
+                element={
+                  <ProtectedRoute>
+                    <Search />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/audio"
+                element={
+                  <ProtectedRoute>
+                    <AudioLibrary />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/videocall"
+                element={
+                  <ProtectedRoute>
+                    <VideoCall />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/pr-review"
+                element={
+                  <ProtectedRoute>
+                    <PrReview />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<Navigate to="/sources" replace />} />
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

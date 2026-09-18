@@ -72,10 +72,10 @@ function generateRoomCode(): string {
 }
 
 const connBadgeClass: Record<ConnState, string> = {
-  idle: "border-gray-200 bg-gray-100 text-gray-500",
-  connecting: "border-yellow-300 bg-yellow-50 text-yellow-700",
-  connected: "border-green-300 bg-green-50 text-green-700",
-  error: "border-red-300 bg-red-50 text-red-700",
+  idle: "border-line bg-surface-2 text-ink-dim",
+  connecting: "border-warn bg-warn-soft text-warn",
+  connected: "border-success bg-success-soft text-success",
+  error: "border-danger bg-danger-soft text-danger",
 };
 
 export function VideoCall() {
@@ -500,8 +500,8 @@ export function VideoCall() {
       <div className="mx-auto max-w-4xl p-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Video Call</h1>
-            <p className="mt-1 text-sm text-gray-500">Peer-to-peer WebRTC calling — no signaling server.</p>
+            <h1 className="text-2xl font-semibold text-ink">Video Call</h1>
+            <p className="mt-1 text-sm text-ink-faint">Peer-to-peer WebRTC calling — no signaling server.</p>
           </div>
           <div
             className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${connBadgeClass[conn.state]}`}
@@ -520,7 +520,7 @@ export function VideoCall() {
               You
             </span>
             {!mediaActive && (
-              <div className="absolute inset-0 flex items-center justify-center text-xs text-gray-400">
+              <div className="absolute inset-0 flex items-center justify-center text-xs text-ink-faint">
                 Camera not started
               </div>
             )}
@@ -531,7 +531,7 @@ export function VideoCall() {
               Remote
             </span>
             {conn.state !== "connected" && (
-              <div className="absolute inset-0 flex items-center justify-center text-xs text-gray-400">
+              <div className="absolute inset-0 flex items-center justify-center text-xs text-ink-faint">
                 Waiting for remote peer
               </div>
             )}
@@ -545,7 +545,7 @@ export function VideoCall() {
             onClick={() => toggleTrack("video")}
             disabled={!hasVideoTrack}
             aria-pressed={!camEnabled}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+            className="rounded-md border border-line px-3 py-2 text-sm font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
           >
             {camEnabled ? "Mute camera" : "Unmute camera"}
           </button>
@@ -554,24 +554,24 @@ export function VideoCall() {
             onClick={() => toggleTrack("audio")}
             disabled={!hasAudioTrack}
             aria-pressed={!micEnabled}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+            className="rounded-md border border-line px-3 py-2 text-sm font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
           >
             {micEnabled ? "Mute mic" : "Unmute mic"}
           </button>
-          <div className="h-6 w-px bg-gray-200" aria-hidden="true" />
+          <div className="h-6 w-px bg-line" aria-hidden="true" />
           {!mediaActive ? (
             <>
               <button
                 type="button"
                 onClick={() => startMedia("camera")}
-                className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
+                className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim"
               >
                 Start Camera
               </button>
               <button
                 type="button"
                 onClick={() => startMedia("screen")}
-                className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+                className="rounded-md border border-line px-4 py-2 text-sm font-medium text-ink-dim hover:bg-surface-2"
               >
                 Share Screen
               </button>
@@ -580,7 +580,7 @@ export function VideoCall() {
             <button
               type="button"
               onClick={stopMedia}
-              className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+              className="rounded-md border border-line px-4 py-2 text-sm font-medium text-ink-dim hover:bg-surface-2"
             >
               Stop Media
             </button>
@@ -588,21 +588,21 @@ export function VideoCall() {
           <button
             type="button"
             onClick={hangUp}
-            className="ml-auto rounded-md bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            className="ml-auto rounded-md bg-danger px-4 py-2 text-sm font-medium text-accent-ink transition-opacity hover:opacity-90"
           >
             End Call
           </button>
         </div>
-        {mediaError && <p className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{mediaError}</p>}
+        {mediaError && <p className="mt-2 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{mediaError}</p>}
 
         {/* Signaling mode toggle */}
-        <div className="mt-8 rounded-lg border border-gray-200 bg-white">
-          <div className="flex border-b border-gray-200">
+        <div className="mt-8 rounded-lg border border-line bg-surface">
+          <div className="flex border-b border-line">
             <button
               type="button"
               onClick={() => setMode("room")}
               className={`flex-1 px-4 py-2 text-sm font-medium ${
-                mode === "room" ? "border-b-2 border-gray-900 text-gray-900" : "text-gray-500 hover:text-gray-800"
+                mode === "room" ? "border-b-2 border-accent text-ink" : "text-ink-faint hover:text-ink-dim"
               }`}
             >
               Room mode
@@ -611,7 +611,7 @@ export function VideoCall() {
               type="button"
               onClick={() => setMode("manual")}
               className={`flex-1 px-4 py-2 text-sm font-medium ${
-                mode === "manual" ? "border-b-2 border-gray-900 text-gray-900" : "text-gray-500 hover:text-gray-800"
+                mode === "manual" ? "border-b-2 border-accent text-ink" : "text-ink-faint hover:text-ink-dim"
               }`}
             >
               Manual mode
@@ -623,22 +623,22 @@ export function VideoCall() {
               {roomPhase !== "waiting" ? (
                 <div className="space-y-3">
                   <div>
-                    <p className="text-sm font-semibold text-gray-900">Create a room</p>
-                    <p className="text-xs text-gray-500">Share the code with the other person.</p>
+                    <p className="text-sm font-semibold text-ink">Create a room</p>
+                    <p className="text-xs text-ink-faint">Share the code with the other person.</p>
                   </div>
                   <button
                     type="button"
                     onClick={createRoom}
                     disabled={roomPhase === "creating"}
-                    className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+                    className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
                   >
                     {roomPhase === "creating" ? "Creating..." : "Create Room"}
                   </button>
 
-                  <div className="flex items-center gap-3 text-xs text-gray-400">
-                    <div className="h-px flex-1 bg-gray-200" />
+                  <div className="flex items-center gap-3 text-xs text-ink-faint">
+                    <div className="h-px flex-1 bg-line" />
                     or join existing
-                    <div className="h-px flex-1 bg-gray-200" />
+                    <div className="h-px flex-1 bg-line" />
                   </div>
 
                   <div className="flex gap-2">
@@ -653,50 +653,50 @@ export function VideoCall() {
                       autoCapitalize="characters"
                       spellCheck={false}
                       aria-label="Room code"
-                      className="flex-1 rounded-md border border-gray-300 px-3 py-2 font-mono text-sm uppercase tracking-widest focus:border-gray-500 focus:outline-none"
+                      className="flex-1 rounded-md border border-line px-3 py-2 font-mono text-sm uppercase tracking-widest focus:border-accent focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={joinRoom}
                       disabled={roomPhase === "joining"}
-                      className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                      className="rounded-md border border-line px-4 py-2 text-sm font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-50"
                     >
                       {roomPhase === "joining" ? "Joining..." : "Join"}
                     </button>
                   </div>
-                  {roomStatusText && <p className="text-xs text-gray-500">{roomStatusText}</p>}
+                  {roomStatusText && <p className="text-xs text-ink-faint">{roomStatusText}</p>}
                 </div>
               ) : (
                 <div className="space-y-3 text-center">
-                  <p className="text-sm font-semibold text-gray-900">Your room code</p>
-                  <div className="rounded-lg border border-gray-200 bg-gray-50 py-4 font-mono text-3xl font-bold tracking-[0.2em] text-gray-900">
+                  <p className="text-sm font-semibold text-ink">Your room code</p>
+                  <div className="rounded-lg border border-line bg-surface-2 py-4 font-mono text-3xl font-bold tracking-[0.2em] text-ink">
                     {roomCode}
                   </div>
-                  <p className="text-xs text-gray-500">Share this code. Waiting for peer to join...</p>
+                  <p className="text-xs text-ink-faint">Share this code. Waiting for peer to join...</p>
                   <button
                     type="button"
                     onClick={resetRoom}
-                    className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
+                    className="rounded-md border border-line px-4 py-2 text-sm font-medium text-ink-dim hover:bg-surface-2"
                   >
                     Cancel
                   </button>
                 </div>
               )}
-              {roomError && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{roomError}</p>}
+              {roomError && <p className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{roomError}</p>}
             </div>
           ) : (
             <div className="space-y-4 p-6">
               {/* Step 1: Generate Offer */}
-              <div className="rounded-lg border border-gray-200">
-                <div className="flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gray-300 text-[10px] font-bold text-gray-500">
+              <div className="rounded-lg border border-line">
+                <div className="flex items-center gap-2 border-b border-line bg-surface-2 px-4 py-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line text-[10px] font-bold text-ink-faint">
                     1
                   </span>
                   <div className="flex-1">
-                    <p className="text-xs font-semibold text-gray-900">Generate Offer</p>
-                    <p className="text-[11px] text-gray-500">Caller creates the connection offer</p>
+                    <p className="text-xs font-semibold text-ink">Generate Offer</p>
+                    <p className="text-[11px] text-ink-faint">Caller creates the connection offer</p>
                   </div>
-                  <span className="rounded bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-gray-500">
+                  <span className="rounded bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-faint">
                     Caller
                   </span>
                 </div>
@@ -705,7 +705,7 @@ export function VideoCall() {
                     type="button"
                     onClick={createOffer}
                     disabled={genOfferBusy}
-                    className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+                    className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
                   >
                     {genOfferBusy ? "Gathering..." : "Generate Offer"}
                   </button>
@@ -718,13 +718,13 @@ export function VideoCall() {
                     rows={3}
                     value={offerSdp}
                     placeholder="Your offer will appear here. Copy it and send it to the other person."
-                    className="w-full rounded-md border border-gray-200 bg-gray-50 p-2 font-mono text-[11px] text-gray-600"
+                    className="w-full rounded-md border border-line bg-surface-2 p-2 font-mono text-[11px] text-ink-dim"
                   />
                   <button
                     type="button"
                     onClick={() => copyText(offerSdp, "Offer")}
                     disabled={!offerSdp}
-                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+                    className="w-full rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
                   >
                     Copy Offer
                   </button>
@@ -732,16 +732,16 @@ export function VideoCall() {
               </div>
 
               {/* Step 2: Paste Offer, Generate Answer */}
-              <div className="rounded-lg border border-gray-200">
-                <div className="flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gray-300 text-[10px] font-bold text-gray-500">
+              <div className="rounded-lg border border-line">
+                <div className="flex items-center gap-2 border-b border-line bg-surface-2 px-4 py-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line text-[10px] font-bold text-ink-faint">
                     2
                   </span>
                   <div className="flex-1">
-                    <p className="text-xs font-semibold text-gray-900">Paste Offer, Generate Answer</p>
-                    <p className="text-[11px] text-gray-500">Receiver pastes the offer and responds</p>
+                    <p className="text-xs font-semibold text-ink">Paste Offer, Generate Answer</p>
+                    <p className="text-[11px] text-ink-faint">Receiver pastes the offer and responds</p>
                   </div>
-                  <span className="rounded bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-gray-500">
+                  <span className="rounded bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-faint">
                     Receiver
                   </span>
                 </div>
@@ -755,13 +755,13 @@ export function VideoCall() {
                     value={remoteOfferInput}
                     onChange={(e) => setRemoteOfferInput(e.target.value)}
                     placeholder="Paste the offer you received from the caller here..."
-                    className="w-full rounded-md border border-gray-200 p-2 font-mono text-[11px] text-gray-600 focus:border-gray-500 focus:outline-none"
+                    className="w-full rounded-md border border-line p-2 font-mono text-[11px] text-ink-dim focus:border-accent focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={createAnswer}
                     disabled={genAnswerBusy}
-                    className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+                    className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
                   >
                     {genAnswerBusy ? "Generating..." : "Generate Answer"}
                   </button>
@@ -774,13 +774,13 @@ export function VideoCall() {
                     rows={3}
                     value={answerSdp}
                     placeholder="Your answer will appear here after generating."
-                    className="w-full rounded-md border border-gray-200 bg-gray-50 p-2 font-mono text-[11px] text-gray-600"
+                    className="w-full rounded-md border border-line bg-surface-2 p-2 font-mono text-[11px] text-ink-dim"
                   />
                   <button
                     type="button"
                     onClick={() => copyText(answerSdp, "Answer")}
                     disabled={!answerSdp}
-                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+                    className="w-full rounded-md border border-line px-3 py-1.5 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
                   >
                     Copy Answer
                   </button>
@@ -788,16 +788,16 @@ export function VideoCall() {
               </div>
 
               {/* Step 3: Paste Answer, Connect */}
-              <div className={`rounded-lg border border-gray-200 ${step3Lock === "locked" ? "opacity-40" : ""}`}>
-                <div className="flex items-center gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-gray-300 text-[10px] font-bold text-gray-500">
+              <div className={`rounded-lg border border-line ${step3Lock === "locked" ? "opacity-40" : ""}`}>
+                <div className="flex items-center gap-2 border-b border-line bg-surface-2 px-4 py-2">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full border border-line text-[10px] font-bold text-ink-faint">
                     3
                   </span>
                   <div className="flex-1">
-                    <p className="text-xs font-semibold text-gray-900">Paste Answer, Connect</p>
-                    <p className="text-[11px] text-gray-500">Caller pastes the answer to connect</p>
+                    <p className="text-xs font-semibold text-ink">Paste Answer, Connect</p>
+                    <p className="text-[11px] text-ink-faint">Caller pastes the answer to connect</p>
                   </div>
-                  <span className="rounded bg-gray-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-gray-500">
+                  <span className="rounded bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-faint">
                     Caller
                   </span>
                 </div>
@@ -812,21 +812,21 @@ export function VideoCall() {
                     onChange={(e) => setRemoteAnswerInput(e.target.value)}
                     disabled={step3Lock === "locked"}
                     placeholder="Paste the answer you received back from the receiver here..."
-                    className="w-full rounded-md border border-gray-200 p-2 font-mono text-[11px] text-gray-600 focus:border-gray-500 focus:outline-none disabled:opacity-50"
+                    className="w-full rounded-md border border-line p-2 font-mono text-[11px] text-ink-dim focus:border-accent focus:outline-none disabled:opacity-50"
                   />
                   <button
                     type="button"
                     onClick={completeConnection}
                     disabled={step3Lock === "locked" || connectBusy}
-                    className="w-full rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+                    className="w-full rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
                   >
                     {connectBusy ? "Connecting..." : "Connect"}
                   </button>
                 </div>
               </div>
 
-              {manualNotice && <p className="rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-700">{manualNotice}</p>}
-              {manualError && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{manualError}</p>}
+              {manualNotice && <p className="rounded-md bg-accent-soft px-3 py-2 text-sm text-accent">{manualNotice}</p>}
+              {manualError && <p className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{manualError}</p>}
             </div>
           )}
         </div>

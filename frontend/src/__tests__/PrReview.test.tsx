@@ -3,14 +3,20 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
+import { ToastProvider } from "../components/ToastContext";
 import { PrReview } from "../pages/PrReview";
+import { ThemeProvider } from "../theme/ThemeContext";
 
 function renderPrReview() {
   return render(
     <MemoryRouter>
-      <AuthProvider>
-        <PrReview />
-      </AuthProvider>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <PrReview />
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </MemoryRouter>
   );
 }

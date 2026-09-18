@@ -1,7 +1,23 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AuthProvider } from "../auth/AuthContext";
+import { ToastProvider } from "../components/ToastContext";
 import { AudioLibrary } from "../pages/AudioLibrary";
+import { ThemeProvider } from "../theme/ThemeContext";
+
+function renderWithProviders(ui: React.ReactElement) {
+  return render(
+    <MemoryRouter>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>{ui}</AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
+    </MemoryRouter>
+  );
+}
 
 function jsonResponse(data: unknown) {
   return Promise.resolve({
@@ -25,7 +41,7 @@ describe("AudioLibrary", () => {
   it("shows an empty state when there are no tracks", async () => {
     vi.stubGlobal("fetch", vi.fn(() => jsonResponse([])));
 
-    render(<AudioLibrary />);
+    renderWithProviders(<AudioLibrary />);
 
     await waitFor(() => expect(screen.getByText(/no tracks yet/i)).toBeInTheDocument());
     expect(screen.getByText(/drop your audio files here/i)).toBeInTheDocument();
@@ -45,7 +61,7 @@ describe("AudioLibrary", () => {
       })
     );
 
-    render(<AudioLibrary />);
+    renderWithProviders(<AudioLibrary />);
 
     const trackButton = await screen.findByText("song.mp3");
     fireEvent.click(trackButton);

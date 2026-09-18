@@ -3,7 +3,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
+import { ToastProvider } from "../components/ToastContext";
 import { VideoCall } from "../pages/VideoCall";
+import { ThemeProvider } from "../theme/ThemeContext";
 
 class FakeRTCPeerConnection {
   iceGatheringState: RTCIceGatheringState = "complete";
@@ -44,9 +46,13 @@ class FakeRTCPeerConnection {
 function renderVideoCall() {
   return render(
     <MemoryRouter>
-      <AuthProvider>
-        <VideoCall />
-      </AuthProvider>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <VideoCall />
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </MemoryRouter>
   );
 }

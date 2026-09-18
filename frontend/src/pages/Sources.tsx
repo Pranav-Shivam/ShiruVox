@@ -130,14 +130,14 @@ export function Sources() {
   return (
     <Layout>
       <div className="mx-auto max-w-4xl p-8">
-        <h1 className="text-2xl font-semibold text-gray-900">Sources</h1>
-        <p className="mt-1 text-sm text-gray-500">Upload a PDF or submit a YouTube URL to start chatting with it.</p>
+        <h1 className="text-2xl font-semibold text-ink">Sources</h1>
+        <p className="mt-1 text-sm text-ink-faint">Upload a PDF or submit a YouTube URL to start chatting with it.</p>
 
-        {error && <p className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <form onSubmit={handleUpload} className="rounded-lg border border-gray-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-gray-800">Upload a PDF</h2>
+          <form onSubmit={handleUpload} className="rounded-lg border border-line bg-surface p-4">
+            <h2 className="text-sm font-semibold text-ink-dim">Upload a PDF</h2>
             <input
               ref={fileInputRef}
               type="file"
@@ -148,25 +148,25 @@ export function Sources() {
             <button
               type="submit"
               disabled={!file || uploading}
-              className="mt-3 rounded-md bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+              className="mt-3 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
             >
               {uploading ? "Uploading..." : "Upload"}
             </button>
           </form>
 
-          <form onSubmit={handleSubmitVideo} className="rounded-lg border border-gray-200 bg-white p-4">
-            <h2 className="text-sm font-semibold text-gray-800">Submit a YouTube URL</h2>
+          <form onSubmit={handleSubmitVideo} className="rounded-lg border border-line bg-surface p-4">
+            <h2 className="text-sm font-semibold text-ink-dim">Submit a YouTube URL</h2>
             <input
               type="url"
               placeholder="https://www.youtube.com/watch?v=..."
               value={videoUrl}
               onChange={(e) => setVideoUrl(e.target.value)}
-              className="mt-3 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
+              className="mt-3 w-full rounded-md border border-line px-3 py-2 text-sm focus:border-accent focus:outline-none"
             />
             <button
               type="submit"
               disabled={!videoUrl.trim() || submittingVideo}
-              className="mt-3 rounded-md bg-gray-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+              className="mt-3 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
             >
               {submittingVideo ? "Submitting..." : "Submit"}
             </button>
@@ -174,27 +174,27 @@ export function Sources() {
         </div>
 
         <div className="mt-8">
-          <h2 className="text-sm font-semibold text-gray-800">Your sources</h2>
+          <h2 className="text-sm font-semibold text-ink-dim">Your sources</h2>
           {loading ? (
-            <p className="mt-2 text-sm text-gray-500">Loading...</p>
+            <p className="mt-2 text-sm text-ink-faint">Loading...</p>
           ) : rows.length === 0 ? (
-            <p className="mt-2 text-sm text-gray-500">No sources yet.</p>
+            <p className="mt-2 text-sm text-ink-faint">No sources yet.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white">
+            <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
               {rows.map((row) => (
-                <li key={`${row.type}-${row.id}`} className="flex items-center px-4 py-3 hover:bg-gray-50">
+                <li key={`${row.type}-${row.id}`} className="flex items-center px-4 py-3 hover:bg-surface-2">
                   <Link to={`/sources/${row.type}/${row.id}`} className="flex min-w-0 flex-1 items-center justify-between">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-gray-900">{row.title}</p>
-                      <p className="text-xs uppercase tracking-wide text-gray-400">{row.type}</p>
+                      <p className="truncate text-sm font-medium text-ink">{row.title}</p>
+                      <p className="text-xs uppercase tracking-wide text-ink-faint">{row.type}</p>
                     </div>
                     <span
                       className={`ml-3 flex-shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
                         row.status === "ready"
-                          ? "bg-green-100 text-green-700"
+                          ? "bg-success-soft text-success"
                           : row.status === "failed"
-                            ? "bg-red-100 text-red-700"
-                            : "bg-yellow-100 text-yellow-700"
+                            ? "bg-danger-soft text-danger"
+                            : "bg-warn-soft text-warn"
                       }`}
                     >
                       {row.status}
@@ -204,7 +204,7 @@ export function Sources() {
                     type="button"
                     onClick={() => handleRefresh(row)}
                     disabled={refreshingId === row.id || deletingId === row.id}
-                    className="ml-3 flex-shrink-0 rounded-md px-2 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                    className="ml-3 flex-shrink-0 rounded-md px-2 py-1.5 text-sm font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-50"
                   >
                     {refreshingId === row.id ? "Refreshing..." : "Refresh"}
                   </button>
@@ -212,7 +212,7 @@ export function Sources() {
                     type="button"
                     onClick={() => handleDelete(row)}
                     disabled={deletingId === row.id || refreshingId === row.id}
-                    className="ml-3 flex-shrink-0 rounded-md px-2 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    className="ml-3 flex-shrink-0 rounded-md px-2 py-1.5 text-sm font-medium text-danger hover:bg-danger-soft disabled:opacity-50"
                   >
                     {deletingId === row.id ? "Deleting..." : "Delete"}
                   </button>

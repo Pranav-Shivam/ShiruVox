@@ -49,17 +49,17 @@ export function StudyPanel({ documentId, pageCount }: { documentId: string; page
   return (
     <div className="flex h-full flex-col p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-800">Study</h3>
+        <h3 className="text-sm font-semibold text-ink">Study</h3>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => goToPage(pageNumber - 1)}
             disabled={pageNumber <= 1}
-            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+            className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
           >
             Prev
           </button>
-          <div className="flex items-center gap-1 text-xs text-gray-500">
+          <div className="flex items-center gap-1 text-xs text-ink-faint">
             <span>Page</span>
             <input
               type="number"
@@ -70,7 +70,7 @@ export function StudyPanel({ documentId, pageCount }: { documentId: string; page
                 const value = Number(e.target.value);
                 if (Number.isFinite(value)) goToPage(Math.floor(value));
               }}
-              className="w-14 rounded-md border border-gray-300 px-1.5 py-1 text-center text-xs focus:border-gray-500 focus:outline-none"
+              className="w-14 rounded-md border border-line px-1.5 py-1 text-center text-xs focus:border-accent focus:outline-none"
             />
             {maxPage && <span>of {maxPage}</span>}
           </div>
@@ -78,7 +78,7 @@ export function StudyPanel({ documentId, pageCount }: { documentId: string; page
             type="button"
             onClick={() => goToPage(pageNumber + 1)}
             disabled={maxPage != null && pageNumber >= maxPage}
-            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+            className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
           >
             Next
           </button>
@@ -86,20 +86,20 @@ export function StudyPanel({ documentId, pageCount }: { documentId: string; page
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {loading && !summary && <p className="text-sm text-gray-500">Generating explanation... this can take a few seconds on first view.</p>}
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {loading && !summary && <p className="text-sm text-ink-faint">Generating explanation... this can take a few seconds on first view.</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
         {!loading && !error && summary && (
           <div className="space-y-4">
             <div>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Explanation</h4>
-              <p className="whitespace-pre-wrap text-sm text-gray-800">{summary.explanation}</p>
+              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Explanation</h4>
+              <p className="whitespace-pre-wrap text-sm text-ink">{summary.explanation}</p>
             </div>
             {keyTerms.length > 0 && (
               <div>
-                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Key Terms</h4>
+                <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-faint">Key Terms</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {keyTerms.map((term) => (
-                    <span key={term} className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">
+                    <span key={term} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-dim">
                       {term}
                     </span>
                   ))}
@@ -108,7 +108,7 @@ export function StudyPanel({ documentId, pageCount }: { documentId: string; page
             )}
           </div>
         )}
-        {!loading && !error && !summary && <p className="text-sm text-gray-500">No summary available for this page.</p>}
+        {!loading && !error && !summary && <p className="text-sm text-ink-faint">No summary available for this page.</p>}
       </div>
     </div>
   );

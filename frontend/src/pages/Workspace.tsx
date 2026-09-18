@@ -41,7 +41,7 @@ export function Workspace() {
   if (!type || !id || (type !== "document" && type !== "video")) {
     return (
       <Layout>
-        <div className="p-8 text-sm text-red-600">Invalid source.</div>
+        <div className="p-8 text-sm text-danger">Invalid source.</div>
       </Layout>
     );
   }
@@ -49,19 +49,19 @@ export function Workspace() {
   return (
     <Layout>
       <div className="flex h-screen flex-col">
-        <div className="border-b border-gray-200 bg-white px-6 py-3">
-          <Link to="/sources" className="text-xs text-gray-400 hover:text-gray-700">
+        <div className="border-b border-line bg-surface px-6 py-3">
+          <Link to="/sources" className="text-xs text-ink-faint hover:text-ink-dim">
             &larr; Back to sources
           </Link>
           <div className="mt-1 flex items-center gap-2">
-            <h1 className="truncate text-lg font-semibold text-gray-900">{title || "Loading..."}</h1>
+            <h1 className="truncate text-lg font-semibold text-ink">{title || "Loading..."}</h1>
             {status && (
-              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">{status}</span>
+              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-faint">{status}</span>
             )}
           </div>
         </div>
 
-        <div className="flex border-b border-gray-200 bg-white px-6">
+        <div className="flex border-b border-line bg-surface px-6">
           {(type === "document"
             ? (["chat", "notes", "tags", "study"] as Tab[])
             : (["chat", "notes", "transcript", "explanation"] as Tab[])
@@ -71,7 +71,7 @@ export function Workspace() {
               type="button"
               onClick={() => setTab(t)}
               className={`px-4 py-2 text-sm font-medium capitalize ${
-                tab === t ? "border-b-2 border-gray-900 text-gray-900" : "text-gray-500 hover:text-gray-800"
+                tab === t ? "border-b-2 border-accent text-accent" : "text-ink-faint hover:text-ink-dim"
               }`}
             >
               {t}

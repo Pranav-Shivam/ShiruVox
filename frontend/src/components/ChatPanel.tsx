@@ -17,7 +17,7 @@ function CitationChips({ citations }: { citations: Citation[] }) {
   return (
     <div className="mt-1 flex flex-wrap gap-1">
       {citations.map((c) => (
-        <span key={c.chunk_id} className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-500">
+        <span key={c.chunk_id} className="rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-faint">
           {c.page_number != null
             ? `p. ${c.page_number}`
             : c.timestamp_seconds != null
@@ -36,7 +36,7 @@ function MessageBubble({ message }: { message: MessageItem }) {
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[80%] rounded-lg border px-3 py-2 text-sm ${
-          isUser ? "border-gray-800 bg-gray-900 text-white" : persona ? persona.colorClass : "border-gray-200 bg-white text-gray-800"
+          isUser ? "border-accent bg-accent text-accent-ink" : persona ? persona.colorClass : "border-line bg-surface text-ink-dim"
         }`}
       >
         {!isUser && (
@@ -45,7 +45,7 @@ function MessageBubble({ message }: { message: MessageItem }) {
           </p>
         )}
         <p className="whitespace-pre-wrap">{message.content}</p>
-        {message.status === "failed" && <p className="mt-1 text-[11px] text-red-600">Failed to generate.</p>}
+        {message.status === "failed" && <p className="mt-1 text-[11px] text-danger">Failed to generate.</p>}
         <CitationChips citations={message.citations} />
       </div>
     </div>
@@ -182,9 +182,9 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2">
+      <div className="flex items-center justify-between border-b border-line px-4 py-2">
         <div className="flex items-center gap-3">
-          <label className="flex items-center gap-1.5 text-sm text-gray-600">
+          <label className="flex items-center gap-1.5 text-sm text-ink-dim">
             <input type="checkbox" checked={dualMode} onChange={(e) => setDualMode(e.target.checked)} />
             Dual-learner mode
           </label>
@@ -192,7 +192,7 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
             <select
               value={personaId}
               onChange={(e) => setPersonaId(e.target.value)}
-              className="rounded-md border border-gray-300 px-2 py-1 text-sm"
+              className="rounded-md border border-line px-2 py-1 text-sm"
             >
               <option value="">Default tutor</option>
               {PERSONAS.map((p) => (
@@ -205,7 +205,7 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
           <select
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
-            className="rounded-md border border-gray-300 px-2 py-1 text-sm"
+            className="rounded-md border border-line px-2 py-1 text-sm"
           >
             <option value="openai">OpenAI</option>
             <option value="anthropic">Anthropic</option>
@@ -218,7 +218,7 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
             type="button"
             onClick={handleExport}
             disabled={!conversationId}
-            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+            className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
           >
             Export Markdown
           </button>
@@ -226,7 +226,7 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
             type="button"
             onClick={handleExportPdf}
             disabled={!conversationId}
-            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+            className="rounded-md border border-line px-2 py-1 text-xs font-medium text-ink-dim hover:bg-surface-2 disabled:opacity-40"
           >
             Export as PDF
           </button>
@@ -235,9 +235,9 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
 
       <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {loadingHistory ? (
-          <p className="text-sm text-gray-500">Loading conversation...</p>
+          <p className="text-sm text-ink-faint">Loading conversation...</p>
         ) : messages.length === 0 && !streamingSingle && Object.keys(streamingDual).length === 0 ? (
-          <p className="text-sm text-gray-500">No messages yet. Say hello.</p>
+          <p className="text-sm text-ink-faint">No messages yet. Say hello.</p>
         ) : null}
 
         {messages.map((m) => (
@@ -265,19 +265,19 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
         ))}
       </div>
 
-      {error && <p className="border-t border-red-100 bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="border-t border-danger-soft bg-danger-soft px-4 py-2 text-sm text-danger">{error}</p>}
 
-      <form onSubmit={dualMode ? handleSendDual : handleSendSingle} className="flex gap-2 border-t border-gray-200 p-3">
+      <form onSubmit={dualMode ? handleSendDual : handleSendSingle} className="flex gap-2 border-t border-line p-3">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={dualMode ? "Message both personas (optional)..." : "Ask a question..."}
-          className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-500 focus:outline-none"
+          className="flex-1 rounded-md border border-line px-3 py-2 text-sm focus:border-accent focus:outline-none"
         />
         <button
           type="submit"
           disabled={sending || (!dualMode && !input.trim())}
-          className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+          className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-ink hover:bg-accent-dim disabled:opacity-50"
         >
           {sending ? "Sending..." : "Send"}
         </button>
