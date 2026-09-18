@@ -40,4 +40,14 @@ describe("LlmProviderPicker", () => {
 
     await waitFor(() => expect(screen.getByText(/phi4-mini:3.8b/)).toBeInTheDocument());
   });
+
+  it("degrades gracefully when the recommendation fetch fails", async () => {
+    vi.spyOn(api, "getOllamaRecommendation").mockRejectedValue(new Error("network error"));
+
+    render(<LlmProviderPicker />, { wrapper: LlmSessionProvider });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "ollama" } });
+
+    await waitFor(() => expect(api.getOllamaRecommendation).toHaveBeenCalled());
+    expect(screen.queryByText(/phi4-mini/)).not.toBeInTheDocument();
+  });
 });
