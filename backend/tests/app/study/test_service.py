@@ -63,6 +63,29 @@ def test_get_or_generate_does_not_call_llm_again_on_cache_hit():
     assert mock_get_provider.call_count == 1
 
 
+def test_get_or_generate_threads_api_key_to_provider():
+    import app.study.service as study_service_module
+
+    apply_all()
+    client = get_db_client()
+    doc = _make_doc_with_chunk(client, "The mitochondria is the powerhouse of the cell.")
+
+    captured = {}
+
+    def fake_get_provider(name, api_key=None):
+        captured["api_key"] = api_key
+        mock_provider = MagicMock()
+        mock_provider.complete.return_value = CompletionResult(
+            text="EXPLANATION:\nx\nKEY_TERMS:\ny", provider="ollama", model="test-model",
+        )
+        return mock_provider
+
+    with patch.object(study_service_module, "get_provider", fake_get_provider):
+        StudyService().get_or_generate(client, doc.id, 1, api_key="sk-test-123")
+
+    assert captured["api_key"] == "sk-test-123"
+
+
 def test_parse_completion_handles_case_insensitive_key_terms_marker():
     """Regression: a differently-cased KEY_TERMS marker used to leak the raw
     unsplit tail into `explanation` and left `key_terms` empty, permanently

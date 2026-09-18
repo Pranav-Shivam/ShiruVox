@@ -28,7 +28,8 @@ class StudyService:
         self._chunks = ChunkRepository()
 
     def get_or_generate(
-        self, client, document_id: str, page_number: int, provider_name: Optional[str] = None
+        self, client, document_id: str, page_number: int, provider_name: Optional[str] = None,
+        api_key: Optional[str] = None,
     ) -> Optional[PageSummarySchema]:
         cached = self._summaries.get(client, document_id, page_number)
         if cached is not None:
@@ -44,7 +45,7 @@ class StudyService:
         page_text = chunks[0].text
 
         provider_name = provider_name or get_settings().llm_default_provider
-        provider = get_provider(provider_name)
+        provider = get_provider(provider_name, api_key=api_key)
         completion = provider.complete([ChatMessage(role="user", content=_PROMPT.format(page_text=page_text))])
         explanation, key_terms = parse_explanation_completion(completion.text)
 

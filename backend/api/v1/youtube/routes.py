@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -14,7 +14,7 @@ from app.retrieval.repository import ChunkRepository
 from app.youtube.repository import VideoRepository
 from app.youtube.service import YouTubeService
 from core.db import get_db_client
-from core.security import get_current_user_id
+from core.security import get_current_user_id, get_session_llm_override
 from core.utils.api_status_mapping import ApiResponse, created, no_content, not_found, ok
 
 router = APIRouter(tags=["YouTube"])
@@ -23,6 +23,7 @@ _videos = VideoRepository()
 _chunks = ChunkRepository()
 DBClient = Annotated[object, Depends(get_db_client)]
 CurrentUserId = Annotated[str, Depends(get_current_user_id)]
+SessionLlm = Annotated[tuple[Optional[str], Optional[str]], Depends(get_session_llm_override)]
 
 
 def _to_response(video) -> VideoResponse:
@@ -97,11 +98,12 @@ def get_video_transcript(video_row_id: str, client: DBClient, user_id: CurrentUs
         "caching them on first request."
     ),
 )
-def get_video_blocks(video_row_id: str, client: DBClient, user_id: CurrentUserId):
+def get_video_blocks(video_row_id: str, client: DBClient, user_id: CurrentUserId, session_llm: SessionLlm):
     video = _videos.get_by_id(client, video_row_id)
     if video is None or video.user_id != user_id:
         raise not_found("Video not found.")
-    blocks = _service.generate_video_blocks(client, user_id, video_row_id)
+    session_provider, session_api_key = session_llm
+    blocks = _service.generate_video_blocks(client, user_id, video_row_id, provider_name=session_provider, api_key=session_api_key)
     return ok(
         VideoBlocksResponse(
             video_id=video_row_id,
