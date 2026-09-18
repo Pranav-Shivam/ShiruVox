@@ -149,7 +149,7 @@ export function DictationButton({ onInsertText, provider, model }: DictationButt
         type="button"
         disabled
         title="Dictation isn't supported in this browser."
-        className="cursor-not-allowed rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-300"
+        className="cursor-not-allowed rounded-md border border-border px-2 py-1 text-xs font-medium text-fg-muted opacity-50"
       >
         Mic unavailable
       </button>
@@ -164,18 +164,18 @@ export function DictationButton({ onInsertText, provider, model }: DictationButt
         disabled={isCleaning}
         aria-pressed={isListening}
         title={isListening ? "Stop dictation" : "Start dictation"}
-        className={`rounded-md border px-2 py-1 text-xs font-medium ${
+        className={`rounded-md border px-2 py-1 text-xs font-medium transition ${
           isListening
-            ? "border-red-300 bg-red-50 text-red-600"
-            : "border-gray-300 text-gray-600 hover:bg-gray-100"
+            ? "border-danger-fg/30 bg-danger-bg text-danger-fg"
+            : "border-border text-fg-muted hover:bg-surface-raised hover:text-fg"
         }`}
       >
         {isCleaning ? "Cleaning..." : isListening ? "Stop dictating" : "Dictate"}
       </button>
       {isListening && interimText && (
-        <span className="max-w-[220px] truncate text-xs italic text-gray-400">{interimText}</span>
+        <span className="max-w-[220px] truncate text-xs italic text-fg-muted">{interimText}</span>
       )}
-      {error && <span className="max-w-[220px] text-xs text-red-500">{error}</span>}
+      {error && <span className="max-w-[220px] text-xs text-danger-fg">{error}</span>}
     </div>
   );
 }

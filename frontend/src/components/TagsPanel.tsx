@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
 import { assignDocumentTag, listDocumentTags } from "../lib/api";
+import { Badge } from "./ui/Badge";
+import { Button } from "./ui/Button";
+import { Input } from "./ui/Input";
 
 export function TagsPanel({ documentId }: { documentId: string }) {
   const [tags, setTags] = useState<string[]>([]);
@@ -37,30 +40,23 @@ export function TagsPanel({ documentId }: { documentId: string }) {
   }
 
   if (loading) {
-    return <p className="p-4 text-sm text-gray-500">Loading tags...</p>;
+    return <p className="p-4 text-sm text-fg-muted">Loading tags...</p>;
   }
 
   return (
     <div className="flex h-full flex-col p-4">
-      <h3 className="mb-2 text-sm font-semibold text-gray-800">Tags</h3>
+      <h3 className="mb-2 text-sm font-semibold text-fg">Tags</h3>
 
       <div className="mb-4 flex flex-wrap gap-2">
         {tags.length === 0 ? (
-          <span className="text-xs text-gray-400">No tags yet.</span>
+          <span className="text-xs text-fg-muted">No tags yet.</span>
         ) : (
-          tags.map((tag) => (
-            <span
-              key={tag}
-              className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500"
-            >
-              {tag}
-            </span>
-          ))
+          tags.map((tag) => <Badge key={tag}>{tag}</Badge>)
         )}
       </div>
 
       <div className="flex items-center gap-2">
-        <input
+        <Input
           type="text"
           value={newTag}
           onChange={(e) => setNewTag(e.target.value)}
@@ -68,16 +64,11 @@ export function TagsPanel({ documentId }: { documentId: string }) {
             if (e.key === "Enter") handleAdd();
           }}
           placeholder="New tag..."
-          className="flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-gray-500 focus:outline-none"
+          className="flex-1 px-3 py-1.5"
         />
-        <button
-          type="button"
-          onClick={handleAdd}
-          disabled={adding || !newTag.trim()}
-          className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
-        >
+        <Button size="sm" onClick={handleAdd} disabled={adding || !newTag.trim()}>
           Add
-        </button>
+        </Button>
       </div>
     </div>
   );
