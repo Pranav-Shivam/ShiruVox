@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+import { DictationButton } from "./DictationButton";
 import { getNote, updateNote } from "../lib/api";
+import { exportMarkdownAsPdf } from "../lib/exportPdf";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -8,6 +10,7 @@ export function NotesPanel({ sourceType, sourceId }: { sourceType: string; sourc
   const [content, setContent] = useState("");
   const [loading, setLoading] = useState(true);
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -44,6 +47,12 @@ export function NotesPanel({ sourceType, sourceId }: { sourceType: string; sourc
     scheduleSave(value);
   }
 
+  function handleInsertDictatedText(cleanedText: string) {
+    const next = content.trim().length > 0 ? `${content}\n${cleanedText}` : cleanedText;
+    setContent(next);
+    scheduleSave(next);
+  }
+
   async function handleSaveNow() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     setSaveState("saving");
@@ -52,6 +61,15 @@ export function NotesPanel({ sourceType, sourceId }: { sourceType: string; sourc
       setSaveState("saved");
     } catch {
       setSaveState("error");
+    }
+  }
+
+  async function handleExportPdf() {
+    setPdfError(null);
+    try {
+      await exportMarkdownAsPdf(content, `Note - ${sourceType} ${sourceId}`);
+    } catch (err) {
+      setPdfError(err instanceof Error ? err.message : "PDF export failed.");
     }
   }
 
@@ -76,8 +94,18 @@ export function NotesPanel({ sourceType, sourceId }: { sourceType: string; sourc
           >
             Save now
           </button>
+          <button
+            type="button"
+            onClick={handleExportPdf}
+            disabled={!content.trim()}
+            className="rounded-md border border-gray-300 px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-40"
+          >
+            Export as PDF
+          </button>
+          <DictationButton onInsertText={handleInsertDictatedText} />
         </div>
       </div>
+      {pdfError && <p className="mb-2 text-xs text-red-600">{pdfError}</p>}
       <textarea
         value={content}
         onChange={(e) => handleChange(e.target.value)}
