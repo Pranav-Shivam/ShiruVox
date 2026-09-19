@@ -147,7 +147,7 @@ class Orchestrator:
                 await self.bus.publish(Event(EventType.TOOL_CALL, {"name": name, "args": arguments}))
                 result = await self.tools.execute(name, arguments)
                 await self.bus.publish(Event(EventType.TOOL_RESULT, {"name": name, "ok": result.ok}))
-                messages.append(ChatMessage(role="tool", content=f"[{name}] {result.content[:4000]}"))
+                messages.append(ChatMessage(role="user", content=f"[Tool result: {name}] {result.content[:4000]}"))
 
         await self._respond_from_messages(messages)
 
@@ -187,8 +187,10 @@ class Orchestrator:
         self._speaking = True
         try:
             for sentence in _SENTENCE_END.split(text):
-                if sentence.strip():
-                    await self.bus.publish(Event(EventType.TTS_CHUNK, {"text": sentence.strip()}))
+                sentence = sentence.strip()
+                if sentence:
+                    await self.bus.publish(Event(EventType.ASSISTANT_TOKEN, {"token": sentence + " "}))
+                    await self.bus.publish(Event(EventType.TTS_CHUNK, {"text": sentence}))
         finally:
             self._speaking = False
             await self.bus.publish(Event(EventType.TTS_FINISHED))
