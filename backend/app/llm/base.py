@@ -7,10 +7,16 @@ class LLMError(Exception):
     """Raised for any LLM provider failure — missing config, SDK error, or empty completion."""
 
 
+class NotSupportedError(LLMError):
+    """Raised when a provider is asked to do something it structurally cannot,
+    e.g. an image-input call against a provider with no vision support."""
+
+
 @dataclass
 class ChatMessage:
     role: str
     content: str
+    image: Optional[bytes] = None
 
 
 @dataclass

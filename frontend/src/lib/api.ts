@@ -1,3 +1,5 @@
+import { LLM_API_KEY_KEY, LLM_PROVIDER_KEY } from "../llm/LlmSessionContext";
+
 export const TOKEN_KEY = "shiruvox_token";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
@@ -17,7 +19,14 @@ export async function checkHealth(): Promise<HealthResponse> {
 
 function authHeaders(): Record<string, string> {
   const token = localStorage.getItem(TOKEN_KEY);
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
+
+  const sessionProvider = sessionStorage.getItem(LLM_PROVIDER_KEY);
+  const sessionApiKey = sessionStorage.getItem(LLM_API_KEY_KEY);
+  if (sessionProvider) headers["X-LLM-Provider"] = sessionProvider;
+  if (sessionApiKey) headers["X-LLM-Api-Key"] = sessionApiKey;
+
+  return headers;
 }
 
 export const UNAUTHORIZED_EVENT = "shiruvox:unauthorized";
@@ -396,4 +405,14 @@ export function globalSearch(query: string, nResults = 10) {
     method: "POST",
     body: JSON.stringify({ query, n_results: nResults }),
   });
+}
+
+// ---------------------------------------------------------------------------
+// System
+// ---------------------------------------------------------------------------
+
+export type OllamaRecommendation = { model: string; vram_mb: number | null };
+
+export function getOllamaRecommendation() {
+  return apiFetch<ApiResponse<OllamaRecommendation>>("/system/ollama-recommendation");
 }

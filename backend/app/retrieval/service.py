@@ -40,9 +40,10 @@ class RetrievalService:
         page_number: Optional[int] = None,
         page_window: Optional[int] = None,
         provider_name: Optional[str] = None,
+        api_key: Optional[str] = None,
     ) -> list["RetrievalHit"]:
         provider_name = provider_name or get_settings().llm_default_provider
-        hyde_provider = get_provider(provider_name)
+        hyde_provider = get_provider(provider_name, api_key=api_key)
         hyde_answer = hyde_provider.complete(
             [ChatMessage(role="user", content=f"Write a short hypothetical answer to this question: {query}")]
         ).text

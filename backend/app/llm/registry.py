@@ -24,30 +24,39 @@ def resolve_provider_name(provider: Optional[str]) -> str:
     return provider
 
 
-def get_provider(name: str) -> LLMProvider:
+def get_provider(name: str, api_key: Optional[str] = None) -> LLMProvider:
+    if api_key is not None:
+        return _build_provider(name, api_key)
+
     if name in _instances:
         return _instances[name]
 
-    settings = get_settings()
-    if name == "openai":
-        if not settings.openai_api_key:
-            raise LLMError("OpenAI is not configured (OPENAI_API_KEY is missing).")
-        provider = OpenAIProvider(api_key=settings.openai_api_key)
-    elif name == "anthropic":
-        if not settings.anthropic_api_key:
-            raise LLMError("Anthropic is not configured (ANTHROPIC_API_KEY is missing).")
-        provider = AnthropicProvider(api_key=settings.anthropic_api_key)
-    elif name == "gemini":
-        if not settings.gemini_api_key:
-            raise LLMError("Gemini is not configured (GEMINI_API_KEY is missing).")
-        provider = GeminiProvider(api_key=settings.gemini_api_key)
-    elif name == "ollama":
-        provider = OllamaProvider(host=settings.ollama_host)
-    else:
-        raise ValueError(f"Unknown LLM provider: {name}")
-
+    provider = _build_provider(name, api_key=None)
     _instances[name] = provider
     return provider
+
+
+def _build_provider(name: str, api_key: Optional[str]) -> LLMProvider:
+    settings = get_settings()
+    if name == "openai":
+        key = api_key or settings.openai_api_key
+        if not key:
+            raise LLMError("OpenAI is not configured (OPENAI_API_KEY is missing).")
+        return OpenAIProvider(api_key=key)
+    elif name == "anthropic":
+        key = api_key or settings.anthropic_api_key
+        if not key:
+            raise LLMError("Anthropic is not configured (ANTHROPIC_API_KEY is missing).")
+        return AnthropicProvider(api_key=key)
+    elif name == "gemini":
+        key = api_key or settings.gemini_api_key
+        if not key:
+            raise LLMError("Gemini is not configured (GEMINI_API_KEY is missing).")
+        return GeminiProvider(api_key=key)
+    elif name == "ollama":
+        return OllamaProvider(host=settings.ollama_host)
+    else:
+        raise ValueError(f"Unknown LLM provider: {name}")
 
 
 def reset_registry() -> None:

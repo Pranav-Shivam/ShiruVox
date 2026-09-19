@@ -1,0 +1,29 @@
+# docker-compose.ocr.yml (repo root)
+# Self-hosted PaddleOCR-VL-1.6 for image-only PDF transcription (primary OCR
+# engine per docs/superpowers/specs/2026-09-18-llm-session-provider-and-ocr-design.md).
+# Falls back to the session-provider vision LLM when this isn't running or no
+# GPU is available -- this container is optional, not required to run the app.
+#   docker compose -f docker-compose.ocr.yml up
+services:
+  ocr:
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8100:8100"
+    command:
+      - --model
+      - PaddlePaddle/PaddleOCR-VL-1.6
+      - --trust-remote-code
+      - --max-num-batched-tokens
+      - "16384"
+      - --no-enable-prefix-caching
+      - --mm-processor-cache-gb
+      - "0"
+      - --port
+      - "8100"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

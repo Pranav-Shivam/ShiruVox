@@ -93,6 +93,32 @@ def _authed_user() -> tuple[dict, str]:
     return {"Authorization": f"Bearer {token}"}, user.id
 
 
+def test_send_message_with_session_header_overrides_body_provider(monkeypatch):
+    monkeypatch.setenv("OLLAMA_API_KEY_UNUSED", "n/a")  # no-op, keeps monkeypatch import used if needed
+    headers, user_id = _auth_header()
+    source_id = _seed_source(user_id)
+
+    captured = {}
+    from app.llm.registry import get_provider as real_get_provider
+    import app.chat.service as chat_service_module
+
+    def fake_get_provider(name, api_key=None):
+        captured["name"] = name
+        captured["api_key"] = api_key
+        return real_get_provider("ollama")
+
+    monkeypatch.setattr(chat_service_module, "get_provider", fake_get_provider)
+
+    response = client.post(
+        f"/api/v1/chat/document/{source_id}/messages",
+        headers={**headers, "X-LLM-Provider": "ollama", "X-LLM-Api-Key": "unused-for-ollama"},
+        json={"content": "Where is the capital of France?", "provider": "openai"},
+    )
+
+    assert response.status_code == 200
+    assert captured["name"] == "ollama"  # header override won, not the body's "openai"
+
+
 def test_cannot_send_message_against_another_users_document():
     # Direct regression test for the exact bug class Plan 2a's final review found
     # repeatedly: an authenticated route with a source id in the URL that never

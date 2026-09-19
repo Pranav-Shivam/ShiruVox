@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
 import { ToastProvider } from "../components/ToastContext";
+import { LlmSessionProvider } from "../llm/LlmSessionContext";
 import { PrReview } from "../pages/PrReview";
 import { ThemeProvider } from "../theme/ThemeContext";
 
@@ -13,7 +14,9 @@ function renderPrReview() {
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <PrReview />
+            <LlmSessionProvider>
+              <PrReview />
+            </LlmSessionProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

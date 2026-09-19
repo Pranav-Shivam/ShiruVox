@@ -4,6 +4,8 @@ import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
 import { useIdleLogout } from "../auth/useIdleLogout";
+import { LlmProviderPicker } from "../llm/LlmProviderPicker";
+import { useLlmSession } from "../llm/LlmSessionContext";
 import { IdleLogoutModal } from "./IdleLogoutModal";
 import { useToast } from "./ToastContext";
 import { ThemeSwitch } from "./ui/ThemeSwitch";
@@ -24,13 +26,15 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout({ children }: { children: ReactNode }) {
   const { logout } = useAuth();
+  const { clearSession } = useLlmSession();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
   const handleLogout = useCallback(() => {
+    clearSession();
     logout();
     navigate("/login", { replace: true });
-  }, [logout, navigate]);
+  }, [clearSession, logout, navigate]);
 
   const handleIdleLogout = useCallback(() => {
     handleLogout();
@@ -54,7 +58,8 @@ export function Layout({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-4 flex items-center justify-between px-1">
+        <div className="mt-4 flex flex-col gap-2 px-1">
+          <LlmProviderPicker />
           <ThemeSwitch />
         </div>
         <button

@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     voice_vad_min_silence_ms: int = 700
     voice_sample_rate: int = 16_000
     voice_frame_ms: int = 20
+    ocr_service_url: str = Field(default="http://localhost:8100", validation_alias="SHIRUVOX_OCR_SERVICE_URL")
+    ocr_service_timeout_s: int = 120
 
 
 @lru_cache

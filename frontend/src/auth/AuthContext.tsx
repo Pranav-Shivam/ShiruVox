@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import { TOKEN_KEY, UNAUTHORIZED_EVENT } from "../lib/api";
 import { useToast } from "../components/ToastContext";
+import { LLM_API_KEY_KEY, LLM_PROVIDER_KEY } from "../llm/LlmSessionContext";
 
 type AuthContextValue = {
   token: string | null;
@@ -22,6 +23,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function logout() {
     localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(LLM_PROVIDER_KEY);
+    sessionStorage.removeItem(LLM_API_KEY_KEY);
     setToken(null);
   }
 

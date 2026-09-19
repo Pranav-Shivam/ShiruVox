@@ -153,7 +153,8 @@ class YouTubeService:
         return self._process_and_index(client, video)
 
     def generate_video_blocks(
-        self, client, user_id: str, video_id: str, provider_name: Optional[str] = None
+        self, client, user_id: str, video_id: str, provider_name: Optional[str] = None,
+        api_key: Optional[str] = None,
     ) -> list[VideoBlockSchema]:
         video = self._videos.get_by_id(client, video_id)
         if video is None or video.user_id != user_id:
@@ -168,7 +169,7 @@ class YouTubeService:
             return []
 
         provider_name = provider_name or get_settings().llm_default_provider
-        provider = get_provider(provider_name)
+        provider = get_provider(provider_name, api_key=api_key)
 
         raw_blocks: list[tuple[Optional[float], str, str]] = []
         for batch in self._batch_chunks(chunks):

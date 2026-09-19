@@ -11,6 +11,7 @@ import {
   type MessageItem,
 } from "../lib/api";
 import { exportMarkdownAsPdf } from "../lib/exportPdf";
+import { useLlmSession } from "../llm/LlmSessionContext";
 import { PERSONAS, personaById } from "../lib/personas";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
@@ -64,9 +65,16 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const { provider: sessionProvider } = useLlmSession();
+
   const [dualMode, setDualMode] = useState(false);
   const [personaId, setPersonaId] = useState<string>("");
-  const [provider, setProvider] = useState<string>("openai");
+  // NOTE: the session's X-LLM-Provider header (set via the sidebar switcher)
+  // always wins server-side regardless of what this dropdown is changed to
+  // (see api/v1/chat/routes.py's _resolve_provider precedence) -- this local
+  // state only controls what the dropdown displays and what's sent as the
+  // per-message fallback when no session provider is set.
+  const [provider, setProvider] = useState<string>(sessionProvider ?? "openai");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
 

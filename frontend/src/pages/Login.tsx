@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { LlmProviderPicker } from "../llm/LlmProviderPicker";
 import { loginUser, registerUser } from "../lib/api";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -73,6 +74,11 @@ export function Login() {
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1 w-full"
             />
+          </div>
+
+          <div>
+            <p className="mb-1 block text-sm font-medium text-fg-muted">LLM provider (optional)</p>
+            <LlmProviderPicker />
           </div>
 
           {error && <p className="text-sm text-danger-fg">{error}</p>}
