@@ -1,0 +1,56 @@
+# docker-compose.gpu-services.yml (repo root)
+# Combined runner for every optional GPU-backed container this app can use:
+# voice STT/TTS (docker-compose.voice.yml) + OCR PaddleOCR-VL-1.6
+# (docker-compose.ocr.yml). Use this when you want all of them up together
+# in one command; use the individual files when you only need one subsystem.
+# All three are optional -- the app degrades gracefully without any of them.
+#   docker compose -f docker-compose.gpu-services.yml up --build
+services:
+  stt:
+    build: backend/services/stt
+    ports:
+      - "8101:8101"
+    environment:
+      STT_MODEL: base.en
+      STT_DEVICE: cuda
+      STT_COMPUTE_TYPE: float16
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+  tts:
+    build: backend/services/tts
+    ports:
+      - "8102:8102"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+  ocr:
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8100:8100"
+    command:
+      - --model
+      - PaddlePaddle/PaddleOCR-VL-1.6
+      - --trust-remote-code
+      - --max-num-batched-tokens
+      - "16384"
+      - --no-enable-prefix-caching
+      - --mm-processor-cache-gb
+      - "0"
+      - --port
+      - "8100"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

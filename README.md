@@ -83,6 +83,14 @@ Image-only PDFs (scanned pages with no text layer) are transcribed by a self-hos
 docker compose -f docker-compose.ocr.yml up
 ```
 
+### Run voice + OCR together
+
+Both are GPU containers with non-conflicting ports (8100/8101/8102), so they can run from one compose file instead of two separate commands:
+
+```
+docker compose -f docker-compose.gpu-services.yml up --build
+```
+
 ## Repo layout
 
 ```
