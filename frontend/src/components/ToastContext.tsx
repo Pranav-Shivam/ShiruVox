@@ -17,10 +17,10 @@ const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 const DEFAULT_DURATION_MS = 4000;
 
 const VARIANT_CLASSES: Record<ToastVariant, string> = {
-  info: "border-line bg-surface text-ink",
-  success: "border-success/30 bg-success-soft text-success",
-  danger: "border-danger/30 bg-danger-soft text-danger",
-  warn: "border-warn/30 bg-warn-soft text-warn",
+  info: "border-border bg-surface text-fg",
+  success: "border-success-fg/30 bg-success-bg text-success-fg",
+  danger: "border-danger-fg/30 bg-danger-bg text-danger-fg",
+  warn: "border-warning-fg/30 bg-warning-bg text-warning-fg",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Dismiss"
               onClick={() => dismiss(toast.id)}
-              className="text-ink-faint hover:text-ink-dim"
+              className="text-fg-muted hover:text-fg"
             >
               ×
             </button>

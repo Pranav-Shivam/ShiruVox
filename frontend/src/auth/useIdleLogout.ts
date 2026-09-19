@@ -9,9 +9,9 @@ export function useIdleLogout(enabled: boolean, onLogout: () => void) {
   const [showWarning, setShowWarning] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(IDLE_WARNING_MS / 1000);
 
-  const warnTimeout = useRef<ReturnType<typeof setTimeout>>();
-  const logoutTimeout = useRef<ReturnType<typeof setTimeout>>();
-  const countdownInterval = useRef<ReturnType<typeof setInterval>>();
+  const warnTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const logoutTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const countdownInterval = useRef<ReturnType<typeof setInterval>>(undefined);
 
   const clearTimers = useCallback(() => {
     clearTimeout(warnTimeout.current);

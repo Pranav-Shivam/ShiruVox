@@ -152,27 +152,27 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
 
   return (
     <div
-      className="rounded-lg border border-line bg-surface p-6 shadow-sm"
+      className="rounded-lg border border-border bg-surface p-6 shadow-sm"
       role="region"
       aria-label="Audio Player"
       aria-live="polite"
     >
-      <div className="flex items-center gap-4 border-b border-line pb-4">
-        <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-lg bg-accent text-xl text-accent-ink">
+      <div className="flex items-center gap-4 border-b border-border pb-4">
+        <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-lg bg-accent text-xl text-accent-fg">
           <span aria-hidden="true">&#9835;</span>
         </div>
-        <h3 className="truncate text-base font-semibold text-ink" title={trackTitle}>
+        <h3 className="truncate text-base font-semibold text-fg" title={trackTitle}>
           {trackTitle}
         </h3>
       </div>
 
       {/* Progress bar */}
-      <div className="mt-5 flex items-center gap-3 text-sm font-medium text-ink-faint">
+      <div className="mt-5 flex items-center gap-3 text-sm font-medium text-fg-muted">
         <span className="min-w-[3rem] text-center font-mono" aria-label="Current time">
           {formatTime(currentTime)}
         </span>
         <div className="relative flex-1">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-raised">
             <div className="h-full rounded-full bg-accent" style={{ width: `${progressPct}%` }} />
           </div>
           <input
@@ -196,7 +196,7 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
         </span>
       </div>
 
-      <div className="mt-5 flex items-center justify-between gap-4 border-t border-line pt-4">
+      <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-4">
         {/* Volume */}
         <div className="flex min-w-[9rem] items-center gap-2">
           <button
@@ -204,7 +204,7 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
             onClick={toggleMute}
             disabled={disabled}
             aria-label={volume === 0 ? "Unmute audio" : "Mute audio"}
-            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors hover:bg-surface-raised hover:text-fg disabled:opacity-50"
           >
             {volume === 0 ? "\u{1F507}" : volume < 0.5 ? "\u{1F509}" : "\u{1F50A}"}
           </button>
@@ -219,7 +219,7 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
             aria-label={`Volume: ${Math.round(volume * 100)}%`}
             className="h-1.5 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed"
           />
-          <span className="w-9 text-right text-xs font-semibold text-ink-faint">{Math.round(volume * 100)}%</span>
+          <span className="w-9 text-right text-xs font-semibold text-fg-muted">{Math.round(volume * 100)}%</span>
         </div>
 
         {/* Play/pause */}
@@ -228,7 +228,7 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
           onClick={togglePlayPause}
           disabled={disabled || isLoading}
           aria-label={isPlaying ? "Pause audio" : "Play audio"}
-          className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink shadow-sm transition-colors hover:bg-accent-dim disabled:opacity-50"
+          className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg shadow-sm transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
           {isLoading ? (
             <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -252,7 +252,7 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
             aria-haspopup="listbox"
             aria-expanded={speedMenuOpen}
             aria-label={`Playback speed: ${speed}x`}
-            className="flex w-full items-center justify-between gap-1 rounded-md border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink-dim transition-colors hover:border-accent disabled:opacity-50"
+            className="flex w-full items-center justify-between gap-1 rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:border-accent disabled:opacity-50"
           >
             <span>{speed}x</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -263,7 +263,7 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
             <div
               role="listbox"
               aria-label="Playback speed options"
-              className="absolute bottom-full right-0 z-10 mb-1 w-24 overflow-hidden rounded-md border border-line bg-surface shadow-lg"
+              className="absolute bottom-full right-0 z-10 mb-1 w-24 overflow-hidden rounded-md border border-border bg-surface shadow-lg"
             >
               {SPEEDS.map((s) => (
                 <button
@@ -273,7 +273,7 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
                   aria-selected={s === speed}
                   onClick={() => changeSpeed(s)}
                   className={`block w-full px-3 py-1.5 text-left text-sm ${
-                    s === speed ? "bg-accent text-accent-ink" : "text-ink-dim hover:bg-surface-2"
+                    s === speed ? "bg-accent text-accent-fg" : "text-fg-muted hover:bg-surface-raised"
                   }`}
                 >
                   {s}x
@@ -285,7 +285,7 @@ export const AudioPlayer = memo(function AudioPlayer({ trackUrl, trackTitle = "U
       </div>
 
       {hasError && (
-        <p role="alert" className="mt-4 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">
+        <p role="alert" className="mt-4 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger-fg">
           Unable to play audio file. Please try another file.
         </p>
       )}

@@ -4,23 +4,26 @@ import { describe, expect, it, beforeEach } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
 import { ProtectedRoute } from "../auth/ProtectedRoute";
+import { ToastProvider } from "../components/ToastContext";
 
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <Routes>
-          <Route path="/login" element={<div>Login Page</div>} />
-          <Route
-            path="/home"
-            element={
-              <ProtectedRoute>
-                <div>Home Page</div>
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<div>Login Page</div>} />
+            <Route
+              path="/home"
+              element={
+                <ProtectedRoute>
+                  <div>Home Page</div>
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </AuthProvider>
+      </ToastProvider>
     </MemoryRouter>
   );
 }

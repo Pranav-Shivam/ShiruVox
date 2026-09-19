@@ -26,10 +26,12 @@
 ## Task 1: Registry cache bypass for BYOK API keys
 
 **Files:**
+
 - Modify: `backend/app/llm/registry.py`
 - Test: `backend/tests/app/llm/test_registry.py`
 
 **Interfaces:**
+
 - Produces: `get_provider(name: str, api_key: Optional[str] = None) -> LLMProvider` — identical behavior to today when `api_key` is omitted; when given, returns a fresh, uncached instance built with that key instead of the `.env`-configured one. Later tasks (2, 3, 4, 9, 10) call this with `api_key` threaded from the session override.
 
 - [ ] **Step 1: Write the failing tests**
@@ -136,6 +138,7 @@ git commit -m "feat(llm): bypass provider cache when a caller supplies an API ke
 ## Task 2: Session LLM override dependency + wire into chat send / dual-learner
 
 **Files:**
+
 - Modify: `backend/core/security/dependencies.py`
 - Modify: `backend/core/security/__init__.py`
 - Modify: `backend/api/v1/chat/routes.py`
@@ -145,6 +148,7 @@ git commit -m "feat(llm): bypass provider cache when a caller supplies an API ke
 - Test: `backend/tests/api/chat/test_routes.py`
 
 **Interfaces:**
+
 - Consumes: `get_provider(name, api_key=None)` from Task 1.
 - Produces: `get_session_llm_override(x_llm_provider: str | None = Header(None), x_llm_api_key: str | None = Header(None)) -> tuple[str | None, str | None]` in `core/security/dependencies.py`, re-exported from `core/security/__init__.py`. `ChatService.send_message(..., api_key: Optional[str] = None)`, `ChatService.dual_learner_turn(..., api_key: Optional[str] = None)`, `RetrievalService.hybrid_search(..., api_key: Optional[str] = None)` — later tasks (3) follow this identical `api_key: Optional[str] = None` parameter-threading pattern on their own services.
 
@@ -397,6 +401,7 @@ git commit -m "feat(chat): honor X-LLM-Provider/X-LLM-Api-Key session override o
 ## Task 3: Wire session override into study explanation + video-block explanation
 
 **Files:**
+
 - Modify: `backend/api/v1/study/routes.py`
 - Modify: `backend/app/study/service.py`
 - Modify: `backend/api/v1/youtube/routes.py`
@@ -404,6 +409,7 @@ git commit -m "feat(chat): honor X-LLM-Provider/X-LLM-Api-Key session override o
 - Test: `backend/tests/app/study/test_service.py`
 
 **Interfaces:**
+
 - Consumes: `get_session_llm_override` (Task 2), `get_provider(name, api_key=None)` (Task 1).
 - Produces: `StudyService.get_or_generate(..., api_key: Optional[str] = None)`, `YoutubeService.generate_video_blocks(..., api_key: Optional[str] = None)` — no other task depends on these signatures.
 
@@ -540,6 +546,7 @@ git commit -m "feat(study): honor session LLM override on page/video-block expla
 ## Task 4: Ollama hardware recommendation endpoint
 
 **Files:**
+
 - Create: `backend/app/system/__init__.py`
 - Create: `backend/app/system/gpu.py`
 - Create: `backend/api/v1/system/__init__.py`
@@ -550,6 +557,7 @@ git commit -m "feat(study): honor session LLM override on page/video-block expla
 - Test: `backend/tests/api/system/test_routes.py`
 
 **Interfaces:**
+
 - Produces: `detect_gpu_vram_mb() -> Optional[int]` and `recommend_ollama_model(vram_mb: Optional[int]) -> str` in `app/system/gpu.py`. Task 10 (OCR engine selection) reuses `detect_gpu_vram_mb()` — do not duplicate the `nvidia-smi` subprocess call there.
 
 - [ ] **Step 1: Write the failing unit tests**
@@ -744,6 +752,7 @@ git commit -m "feat(system): add advisory Ollama model recommendation endpoint"
 ## Task 5: Vision input support in `ChatMessage` and provider `complete()`
 
 **Files:**
+
 - Modify: `backend/app/llm/base.py`
 - Modify: `backend/app/llm/openai_provider.py`
 - Modify: `backend/app/llm/anthropic_provider.py`
@@ -753,6 +762,7 @@ git commit -m "feat(system): add advisory Ollama model recommendation endpoint"
 - Test: `backend/tests/app/llm/test_ollama_provider.py` (create if it doesn't already exist — check first)
 
 **Interfaces:**
+
 - Produces: `ChatMessage(role: str, content: str, image: Optional[bytes] = None)`, `NotSupportedError(LLMError)` in `app/llm/base.py`. Task 11 (documents/service.py OCR fallback) constructs `ChatMessage(role="user", content=PROMPT, image=png_bytes)` and calls `.complete()`.
 
 - [ ] **Step 1: Check for existing provider test files**
@@ -925,6 +935,7 @@ git commit -m "feat(llm): add optional image input to ChatMessage and vision-cap
 ## Task 6: PaddleOCR-VL client + hybrid engine selection
 
 **Files:**
+
 - Create: `backend/app/ocr/__init__.py`
 - Create: `backend/app/ocr/client.py`
 - Create: `backend/app/ocr/selection.py`
@@ -934,6 +945,7 @@ git commit -m "feat(llm): add optional image input to ChatMessage and vision-cap
 - Modify: `backend/pyproject.toml`
 
 **Interfaces:**
+
 - Consumes: `detect_gpu_vram_mb()` from Task 4 (`app/system/gpu.py`).
 - Produces: `PaddleOcrClient.transcribe_pages(page_images: list[bytes]) -> list[str]` in `app/ocr/client.py` (raises `OcrServiceError` on any failure — network, timeout, non-2xx). `select_ocr_engine() -> Literal["paddleocr_vl", "vision_llm"]` in `app/ocr/selection.py`. Task 7 (documents/service.py) calls both.
 
@@ -1155,11 +1167,13 @@ git commit -m "feat(ocr): add PaddleOCR-VL client and hybrid engine selection"
 ## Task 7: Wire hybrid OCR into document ingestion
 
 **Files:**
+
 - Modify: `backend/app/documents/service.py`
 - Modify: `backend/api/v1/documents/routes.py`
 - Test: `backend/tests/app/documents/test_service.py` (check if it exists first; if not, check `backend/tests/api/documents/test_routes.py` for the closest existing pattern)
 
 **Interfaces:**
+
 - Consumes: `select_ocr_engine()`, `PaddleOcrClient` (Task 6), `get_provider(name, api_key=None)` (Task 1), `ChatMessage(..., image=...)` / `NotSupportedError` (Task 5), `get_session_llm_override` (Task 2).
 
 - [ ] **Step 1: Check for an existing service-level test file**
@@ -1424,6 +1438,7 @@ git commit -m "feat(documents): OCR image-only PDF pages via hybrid PaddleOCR-VL
 ## Task 8: `docker-compose.ocr.yml`
 
 **Files:**
+
 - Create: `docker-compose.ocr.yml` (repo root)
 - Modify: `README.md`
 
@@ -1475,8 +1490,11 @@ In `README.md`'s "Voice (parked)" section area, add a new section after it (befo
 Image-only PDFs (scanned pages with no text layer) are transcribed by a self-hosted PaddleOCR-VL-1.6 container when a GPU is available, falling back to your session's chosen LLM provider's vision input otherwise. Requires an NVIDIA GPU + nvidia-docker; skip this entirely and the fallback path covers it.
 
 ```
+
 docker compose -f docker-compose.ocr.yml up
+
 ```
+
 ```
 
 - [ ] **Step 3: Verify the compose file parses**
@@ -1496,6 +1514,7 @@ git commit -m "feat(ocr): add docker-compose service for self-hosted PaddleOCR-V
 ## Task 9: Frontend `LlmSessionContext` + `apiFetch` header wiring + logout clearing
 
 **Files:**
+
 - Create: `frontend/src/llm/LlmSessionContext.tsx`
 - Modify: `frontend/src/lib/api.ts`
 - Modify: `frontend/src/auth/AuthContext.tsx`
@@ -1503,6 +1522,7 @@ git commit -m "feat(ocr): add docker-compose service for self-hosted PaddleOCR-V
 - Test: `frontend/src/__tests__/LlmSessionContext.test.tsx`
 
 **Interfaces:**
+
 - Produces: `LLM_PROVIDER_KEY = "shiruvox_llm_provider"`, `LLM_API_KEY_KEY = "shiruvox_llm_key"` exported constants; `LlmSessionProvider`, `useLlmSession(): { provider: string | null; apiKey: string | null; setSession: (provider: string | null, apiKey: string | null) => void; clearSession: () => void }` from `frontend/src/llm/LlmSessionContext.tsx`. Tasks 10 and 11 import `useLlmSession` and the two exported key constants.
 
 - [ ] **Step 1: Write the failing test**
@@ -1729,12 +1749,14 @@ git commit -m "feat(llm): add session-scoped provider/key context, wired into ap
 ## Task 10: Login screen provider/key picker + Ollama recommendation chip
 
 **Files:**
+
 - Create: `frontend/src/llm/LlmProviderPicker.tsx`
 - Modify: `frontend/src/pages/Login.tsx`
 - Modify: `frontend/src/lib/api.ts` (add `getOllamaRecommendation`)
 - Test: `frontend/src/__tests__/LlmProviderPicker.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `useLlmSession` (Task 9).
 - Produces: `LlmProviderPicker` component (props: none — reads/writes `useLlmSession()` directly) from `frontend/src/llm/LlmProviderPicker.tsx`. Task 11 reuses this exact component in the sidebar.
 
@@ -1904,10 +1926,12 @@ git commit -m "feat(llm): add skippable provider/key picker with Ollama recommen
 ## Task 11: Sidebar switcher + ChatPanel session pre-fill
 
 **Files:**
+
 - Modify: `frontend/src/components/Layout.tsx`
 - Modify: `frontend/src/components/ChatPanel.tsx`
 
 **Interfaces:**
+
 - Consumes: `LlmProviderPicker` (Task 10), `useLlmSession` (Task 9).
 
 - [ ] **Step 1: Add the switcher to the sidebar**
@@ -1986,8 +2010,9 @@ Expected: build succeeds, all tests pass.
 - [ ] **Step 3: Manual end-to-end pass**
 
 Run backend (`uvicorn main:app --reload`) and frontend (`npm run dev`). Without any GPU/OCR container running:
+
 - Register/login without picking a provider — confirm chat still works via the server's default provider (today's behavior, unchanged).
-- Login again in a new session, pick Anthropic + a real key in the login picker, send a chat message, confirm it responds (proves the header override reaches the backend and `get_provider` builds a working Anthropic client from it).
+- Login again in a new session, pick`OpenAI ` + a real key(`OPENAI_API_KEY`)) in the login picker, send a chat message, confirm it responds (proves the header override reaches the backend and `get_provider` builds a working OpenAI client from it -- use .env file).
 - Change the provider via the sidebar switcher mid-session, send another message, confirm the new provider is used.
 - Log out — reopen devtools' Application/Storage tab, confirm both `shiruvox_llm_provider` and `shiruvox_llm_key` are gone from sessionStorage.
 - Select "Ollama" in the picker, confirm the recommendation chip shows a real model name matching this machine's GPU tier (`phi4-mini:3.8b` for the 8GB RTX 4060 this was developed against).

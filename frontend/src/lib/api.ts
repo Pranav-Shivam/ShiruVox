@@ -20,6 +20,14 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
+export const UNAUTHORIZED_EVENT = "shiruvox:unauthorized";
+
+function notifyIfUnauthorized(res: Response): void {
+  if (res.status === 401) {
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
+}
+
 async function parseErrorMessage(res: Response): Promise<string> {
   try {
     const body = await res.json();
@@ -43,6 +51,7 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
   };
   const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
   if (!res.ok) {
+    notifyIfUnauthorized(res);
     throw new Error(await parseErrorMessage(res));
   }
   return (await res.json()) as T;
@@ -219,7 +228,10 @@ export async function exportConversation(conversationId: string): Promise<string
   const res = await fetch(`${API_BASE_URL}/chat/conversations/${conversationId}/export`, {
     headers: authHeaders(),
   });
-  if (!res.ok) throw new Error(await parseErrorMessage(res));
+  if (!res.ok) {
+    notifyIfUnauthorized(res);
+    throw new Error(await parseErrorMessage(res));
+  }
   return res.text();
 }
 
@@ -250,6 +262,7 @@ export async function streamChatMessage(
     signal,
   });
   if (!res.ok || !res.body) {
+    notifyIfUnauthorized(res);
     throw new Error(await parseErrorMessage(res));
   }
   const reader = res.body.getReader();
@@ -289,6 +302,7 @@ export async function streamDualLearner(
     signal,
   });
   if (!res.ok || !res.body) {
+    notifyIfUnauthorized(res);
     throw new Error(await parseErrorMessage(res));
   }
   const reader = res.body.getReader();
