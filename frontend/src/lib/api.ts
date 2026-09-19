@@ -343,12 +343,30 @@ export async function streamDualLearner(
 export type PageSummary = {
   document_id: string;
   page_number: number;
-  explanation: string;
+  extracted_info: string;
+  explained_simple: string;
   key_terms: string;
 };
 
 export function getPageSummary(documentId: string, pageNumber: number) {
   return apiFetch<ApiResponse<PageSummary>>(`/study/${documentId}/pages/${pageNumber}`);
+}
+
+/**
+ * The page-image endpoint requires the same Bearer auth as every other API
+ * call, which an <img src="..."> can't send -- fetch it as a blob and hand
+ * back an object URL for the caller to revoke when done.
+ */
+export async function getPageImageUrl(documentId: string, pageNumber: number): Promise<string> {
+  const res = await fetch(`${API_BASE_URL}/documents/${documentId}/pages/${pageNumber}/image`, {
+    headers: authHeaders(),
+  });
+  if (!res.ok) {
+    notifyIfUnauthorized(res);
+    throw new Error(await parseErrorMessage(res));
+  }
+  const blob = await res.blob();
+  return URL.createObjectURL(blob);
 }
 
 // ---------------------------------------------------------------------------

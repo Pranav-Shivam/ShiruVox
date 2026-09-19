@@ -23,3 +23,10 @@ Understood — I'll leave master alone and let you handle the merge later. Every
 Full ledger with every ruling made along the way is at .superpowers/sdd/2026-09-18-llm-session-provider-and-ocr/progress.md in the worktree.
 Resume this session with:
 claude --worktree llm-session-provider-ocr --resume 7192eae2-35c9-4bad-9617-ccfbee664e80
+
+
+cd backend
+pip install torch --index-url https://download.pytorch.org/whl/cu128
+pip install -r services/tts/requirements.txt
+pip install -r services/stt/requirements.txt
+pip install nvidia-cublas-cu12 nvidia-cudnn-cu12

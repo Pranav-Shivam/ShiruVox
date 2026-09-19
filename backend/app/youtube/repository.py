@@ -71,7 +71,8 @@ class VideoBlockRepository:
             client.execute(
                 f"""INSERT INTO {VIDEO_BLOCKS_TABLE}
                         (id, video_id, block_number, start_seconds, end_seconds, explanation, key_terms)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (video_id, block_number) DO NOTHING""",
                 [b.id, b.video_id, b.block_number, b.start_seconds, b.end_seconds, b.explanation, b.key_terms],
             )
 

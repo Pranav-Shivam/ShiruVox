@@ -8,6 +8,7 @@ class PageSummarySchema:
     id: str
     document_id: str
     page_number: int
-    explanation: str
+    extracted_info: str
+    explained_simple: str
     key_terms: str
     created_at: Optional[datetime] = None

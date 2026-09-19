@@ -1,9 +1,8 @@
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LlmProviderPicker } from "../llm/LlmProviderPicker";
 import { LlmSessionProvider } from "../llm/LlmSessionContext";
-import * as api from "../lib/api";
 
 afterEach(() => {
   sessionStorage.clear();
@@ -20,48 +19,34 @@ describe("LlmProviderPicker", () => {
     expect(screen.getByRole("combobox")).toHaveValue("");
   });
 
-  it("selecting a provider and typing a key updates the session", () => {
+  it("selecting OpenAI and typing a key updates the session", () => {
     render(<LlmProviderPicker />, { wrapper: LlmSessionProvider });
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "anthropic" } });
-    fireEvent.change(screen.getByPlaceholderText(/api key/i), { target: { value: "sk-ant-test" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "openai" } });
+    fireEvent.change(screen.getByPlaceholderText(/api key/i), { target: { value: "sk-test" } });
 
-    expect(sessionStorage.getItem("shiruvox_llm_provider")).toBe("anthropic");
-    expect(sessionStorage.getItem("shiruvox_llm_key")).toBe("sk-ant-test");
+    expect(sessionStorage.getItem("shiruvox_llm_provider")).toBe("openai");
+    expect(sessionStorage.getItem("shiruvox_llm_key")).toBe("sk-test");
   });
 
-  it("switching provider clears the previous provider's API key", () => {
+  it("switching back to server default clears the API key", () => {
     render(<LlmProviderPicker />, { wrapper: LlmSessionProvider });
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "anthropic" } });
-    fireEvent.change(screen.getByPlaceholderText(/api key/i), { target: { value: "sk-ant-test" } });
-    expect(sessionStorage.getItem("shiruvox_llm_key")).toBe("sk-ant-test");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "openai" } });
+    fireEvent.change(screen.getByPlaceholderText(/api key/i), { target: { value: "sk-test" } });
+    expect(sessionStorage.getItem("shiruvox_llm_key")).toBe("sk-test");
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "gemini" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
 
-    expect(sessionStorage.getItem("shiruvox_llm_provider")).toBe("gemini");
+    expect(sessionStorage.getItem("shiruvox_llm_provider")).toBeNull();
     expect(sessionStorage.getItem("shiruvox_llm_key")).toBeNull();
-    expect(screen.getByPlaceholderText(/api key/i)).toHaveValue("");
+    expect(screen.queryByPlaceholderText(/api key/i)).not.toBeInTheDocument();
   });
 
-  it("shows the Ollama recommendation chip when Ollama is selected", async () => {
-    vi.spyOn(api, "getOllamaRecommendation").mockResolvedValue({
-      success: true, message: "ok", data: { model: "phi4-mini:3.8b", vram_mb: 8192 },
-    });
-
+  it("only offers server default and OpenAI as provider choices", () => {
     render(<LlmProviderPicker />, { wrapper: LlmSessionProvider });
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "ollama" } });
 
-    await waitFor(() => expect(screen.getByText(/phi4-mini:3.8b/)).toBeInTheDocument());
-  });
-
-  it("degrades gracefully when the recommendation fetch fails", async () => {
-    vi.spyOn(api, "getOllamaRecommendation").mockRejectedValue(new Error("network error"));
-
-    render(<LlmProviderPicker />, { wrapper: LlmSessionProvider });
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "ollama" } });
-
-    await waitFor(() => expect(api.getOllamaRecommendation).toHaveBeenCalled());
-    expect(screen.queryByText(/phi4-mini/)).not.toBeInTheDocument();
+    const options = screen.getAllByRole("option").map((o) => (o as HTMLOptionElement).value);
+    expect(options).toEqual(["", "openai"]);
   });
 });

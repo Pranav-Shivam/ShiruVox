@@ -3,6 +3,7 @@ import { Mic, Square } from "lucide-react";
 
 import { Layout } from "../components/Layout";
 import { Button } from "../components/ui/Button";
+import { CopyButton } from "../components/ui/CopyButton";
 import { MarkdownMessage } from "../components/ui/MarkdownMessage";
 import { TOKEN_KEY } from "../lib/api";
 import { MicRecorder } from "../lib/audio/micRecorder";
@@ -114,6 +115,7 @@ export function VoiceAssistant() {
                 ) : (
                   <p className="whitespace-pre-wrap">{turn.content}</p>
                 )}
+                {turn.content && <CopyButton text={turn.content} className="mt-1" />}
               </div>
             </div>
           ))}

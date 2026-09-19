@@ -7,7 +7,7 @@ Upload PDFs or YouTube links, chat with them (single persona or dual-learner mod
 ## Stack
 
 - **Backend**: FastAPI (Python 3.11), Postgres 18 (raw SQL, no ORM), ChromaDB (vector store)
-- **LLM providers**: OpenAI, Anthropic, Gemini, Ollama (local-first, default) — behind one `LLMProvider` interface
+- **LLM providers**: OpenAI is the only provider exposed in the UI and the server default (chat, vision OCR, and embeddings all use it). Anthropic/Gemini/Ollama still exist behind the same `LLMProvider` interface and registry, just hidden from the UI — not deleted, in case they're needed again.
 - **Frontend**: React 19 + Vite + Tailwind v4 + react-router-dom v7
 
 ## Features
@@ -30,31 +30,27 @@ Upload PDFs or YouTube links, chat with them (single persona or dual-learner mod
 
 ### 1. Prerequisites
 - Postgres 18 running locally, with a `shiruvox` database created
-- [Ollama](https://ollama.com) installed (local LLM, no cloud key required)
+- An OpenAI API key — required. Chat, vision-based OCR (image-only PDF pages), and embeddings all default to OpenAI.
 - Python 3.11, Node 20+
 
 ### 2. Configure environment
-Both `backend/.env` and `frontend/.env` already exist with working local defaults — no hardcoded values live in code, everything routes through `core/config.py` (backend) / `import.meta.env` (frontend). Adjust `backend/.env` if your Postgres credentials differ, or add cloud LLM API keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) if you want those providers — none are required, Ollama works out of the box.
+Both `backend/.env` and `frontend/.env` already exist with working local defaults — no hardcoded values live in code, everything routes through `core/config.py` (backend) / `import.meta.env` (frontend). Adjust `backend/.env` if your Postgres credentials differ. Set `OPENAI_API_KEY` — required for the default setup. `ANTHROPIC_API_KEY`/`GEMINI_API_KEY` and Ollama are only needed if you re-expose those providers in the UI (see LLM providers above).
 
 ### 3. Apply migrations
 ```
 cd backend
 python -m migrations.apply
 ```
+To wipe everything and rebuild the schema from scratch instead (destructive — drops all rows, safe to re-run anytime): `python -m migrations.reset`.
 
-### 4. Pull the default local model
-```
-ollama pull phi4-mini:3.8b
-```
-
-### 5. Start backend
+### 4. Start backend
 ```
 cd backend
 uvicorn main:app --reload
 ```
 Runs on `http://localhost:8000`.
 
-### 6. Start frontend
+### 5. Start frontend
 ```
 cd frontend
 npm install
@@ -62,7 +58,7 @@ npm run dev
 ```
 Runs on `http://localhost:5173`.
 
-### 7. Use it
+### 6. Use it
 Open `http://localhost:5173` → register → upload a PDF or paste a YouTube URL → open it → chat, take notes, tag it, browse per-page explanations under the Study tab, or use Search to look across everything.
 
 ## Voice (parked)
@@ -75,17 +71,13 @@ Docker is used only for the STT/TTS model containers (`backend/services/stt`, `b
 docker compose -f docker-compose.voice.yml up --build
 ```
 
-## OCR (optional)
+## OCR
 
-Image-only PDFs (scanned pages with no text layer) are transcribed by a self-hosted PaddleOCR-VL-1.6 container when a GPU is available, falling back to your session's chosen LLM provider's vision input otherwise. Requires an NVIDIA GPU + nvidia-docker; skip this entirely and the fallback path covers it.
+Text extraction uses `core/utils/pdf_extractor.py` (pypdfium2/pdfminer.six/pdfplumber/pypdf — no PyMuPDF, license reasons), per page. Image-only pages (scanned pages with no text layer) are transcribed via a vision LLM call (OpenAI by default, or your session's chosen provider) — one call per image-only page, tolerant of individual page failures. A self-hosted PaddleOCR-VL-1.6 container (`docker-compose.ocr.yml`) still exists in the codebase but is not currently selected by `app/ocr/selection.py` — it added a second, GPU-dependent failure mode with no benefit now that the pipeline is OpenAI-only. No Docker/GPU setup is required for OCR.
 
-```
-docker compose -f docker-compose.ocr.yml up
-```
+### Run voice + OCR containers together (optional, unused by default)
 
-### Run voice + OCR together
-
-Both are GPU containers with non-conflicting ports (8100/8101/8102), so they can run from one compose file instead of two separate commands:
+Both are GPU containers with non-conflicting ports (8100/8101/8102), so they can run from one compose file instead of two separate commands. Note the OCR container isn't wired up by default (see above) — this is only useful if you re-enable `paddleocr_vl` in `app/ocr/selection.py`.
 
 ```
 docker compose -f docker-compose.gpu-services.yml up --build
@@ -97,7 +89,7 @@ docker compose -f docker-compose.gpu-services.yml up --build
 backend/
   app/<module>/        constant, enum, schema, repository, service
   api/v1/<module>/     request, response, routes
-  migrations/           SQL migrations, applied via migrations.apply
+  migrations/           SQL migrations, applied via migrations.apply; migrations.reset wipes+rebuilds from scratch
 frontend/
   src/pages/            route-level views
   src/components/       ChatPanel, NotesPanel, TagsPanel, StudyPanel, Layout

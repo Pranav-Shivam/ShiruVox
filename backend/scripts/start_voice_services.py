@@ -34,7 +34,7 @@ TTS_PORT = 8102
 
 def _stt_env() -> dict:
     env = os.environ.copy()
-    env.setdefault("STT_MODEL", "base.en")
+    env.setdefault("STT_MODEL", "medium.en")
     env["STT_DEVICE"] = "cuda"
     env["STT_COMPUTE_TYPE"] = "float16"
     return env

@@ -1,6 +1,6 @@
 from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, UploadFile
+from fastapi import APIRouter, Depends, Response, UploadFile
 
 from api.v1.documents.request import AssignTagRequest
 from api.v1.documents.response import DocumentResponse, DocumentTagsResponse
@@ -76,6 +76,22 @@ def list_tags(document_id: str, client: DBClient, user_id: CurrentUserId):
         raise not_found("Document not found.")
     tags = _tags.list_for_document(client, document_id)
     return ok(DocumentTagsResponse(document_id=document_id, tags=[t.name for t in tags]), message="Tags retrieved.")
+
+
+@router.get(
+    "/{document_id}/pages/{page_number}/image",
+    summary="Get a rendered image of a PDF page",
+    description="Renders the given page of the document's original PDF as a PNG image, on demand.",
+)
+def get_page_image(document_id: str, page_number: int, client: DBClient, user_id: CurrentUserId):
+    doc = _documents.get_by_id(client, document_id)
+    if doc is None or doc.user_id != user_id:
+        raise not_found("Document not found.")
+    try:
+        png_bytes = _service.render_page_image(doc, page_number)
+    except (DocumentStorageMissingError, ValueError):
+        raise not_found("Page image not available.")
+    return Response(content=png_bytes, media_type="image/png")
 
 
 @router.delete(

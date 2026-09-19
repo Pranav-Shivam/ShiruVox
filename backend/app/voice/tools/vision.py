@@ -1,12 +1,10 @@
-import base64
 from pathlib import Path
 from typing import Any
 
-import httpx
-
+from app.llm.base import ChatMessage, LLMError
+from app.llm.registry import get_provider
 from app.voice.types import ToolResult
 from app.voice.tools.base import Tool
-from core.config import Settings
 
 
 class VisionTool(Tool):
@@ -23,23 +21,11 @@ class VisionTool(Tool):
         "required": ["path", "question"],
     }
 
-    def __init__(self, settings: Settings) -> None:
-        # Deviation 5: goes straight to Ollama's OpenAI-compatible endpoint,
-        # bypassing app.llm entirely — ChatMessage is text-only and cannot
-        # represent an image_url content block. This mirrors shiru's own
-        # tools/vision.py, which never routed through its LLMClient either.
-        self.settings = settings
-
-    def _image_to_data_uri(self, path: Path) -> str:
-        data = path.read_bytes()
-        ext = path.suffix.lower().lstrip(".") or "png"
-        return f"data:image/{ext};base64,{base64.b64encode(data).decode()}"
-
-    def _pdf_first_page_png(self, path: Path) -> str | None:
+    def _pdf_first_page_png(self, path: Path) -> bytes | None:
         try:
             import fitz
             pix = fitz.open(str(path))[0].get_pixmap(dpi=150)
-            return f"data:image/png;base64,{base64.b64encode(pix.tobytes('png')).decode()}"
+            return pix.tobytes("png")
         except Exception:
             return None
 
@@ -47,23 +33,13 @@ class VisionTool(Tool):
         p = Path(path)
         if not p.exists():
             return self._err(f"File not found: {path}")
-        data_uri = self._pdf_first_page_png(p) if p.suffix.lower() == ".pdf" else self._image_to_data_uri(p)
-        if data_uri is None:
+        image_bytes = self._pdf_first_page_png(p) if p.suffix.lower() == ".pdf" else p.read_bytes()
+        if image_bytes is None:
             return self._err("Could not render PDF.")
 
-        body = {
-            "model": self.settings.voice_vision_model,
-            "messages": [{"role": "user", "content": [
-                {"type": "text", "text": question},
-                {"type": "image_url", "image_url": {"url": data_uri}},
-            ]}],
-            "stream": False,
-        }
+        message = ChatMessage(role="user", content=question, image=image_bytes)
         try:
-            async with httpx.AsyncClient(base_url=f"{self.settings.ollama_host}/v1", timeout=120) as c:
-                resp = await c.post("/chat/completions", json=body)
-                resp.raise_for_status()
-                answer = resp.json()["choices"][0]["message"]["content"]
-        except httpx.HTTPError as e:
+            result = get_provider("openai").complete([message])
+        except LLMError as e:
             return self._err(f"Vision model error: {e}")
-        return self._ok(answer, path=str(p))
+        return self._ok(result.text, path=str(p))

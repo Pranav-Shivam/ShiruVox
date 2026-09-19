@@ -20,30 +20,38 @@ Some **bold** text and a [safe link](https://example.com).
 `;
 
 describe("renderMarkdownToSafeHtml", () => {
-  it("parses markdown and strips script tags and inline event handlers", async () => {
-    const html = await renderMarkdownToSafeHtml(MALICIOUS_MARKDOWN);
+  it(
+    "parses markdown and strips script tags and inline event handlers",
+    async () => {
+      const html = await renderMarkdownToSafeHtml(MALICIOUS_MARKDOWN);
 
-    expect(html.toLowerCase()).not.toContain("<script");
-    expect(html.toLowerCase()).not.toContain("onerror");
-    expect(html.toLowerCase()).not.toContain("javascript:");
-    expect((window as unknown as { __pwned?: boolean }).__pwned).toBeUndefined();
+      expect(html.toLowerCase()).not.toContain("<script");
+      expect(html.toLowerCase()).not.toContain("onerror");
+      expect(html.toLowerCase()).not.toContain("javascript:");
+      expect((window as unknown as { __pwned?: boolean }).__pwned).toBeUndefined();
 
-    // Legitimate content survives sanitization.
-    expect(html).toContain("<h1");
-    expect(html).toContain("<strong>bold</strong>");
-    expect(html).toContain('href="https://example.com"');
-  });
+      // Legitimate content survives sanitization.
+      expect(html).toContain("<h1");
+      expect(html).toContain("<strong>bold</strong>");
+      expect(html).toContain('href="https://example.com"');
+    },
+    20000 // MALICIOUS_MARKDOWN includes a mermaid block -- mermaid.render does real layout work in jsdom, ~17s observed
+  );
 
-  it("renders a fenced mermaid block into a wrap div without throwing, or falls back gracefully", async () => {
-    const html = await renderMarkdownToSafeHtml(MALICIOUS_MARKDOWN);
+  it(
+    "renders a fenced mermaid block into a wrap div without throwing, or falls back gracefully",
+    async () => {
+      const html = await renderMarkdownToSafeHtml(MALICIOUS_MARKDOWN);
 
-    // Either mermaid produced an inline SVG, or rendering failed and the
-    // sanitized error fallback is present -- either way, the raw ```mermaid
-    // fence must be gone and no exception should have propagated.
-    expect(html).not.toContain("```mermaid");
-    expect(html).toMatch(/mermaid-wrap/);
-    expect(html.includes("<svg") || html.includes("mermaid-error")).toBe(true);
-  });
+      // Either mermaid produced an inline SVG, or rendering failed and the
+      // sanitized error fallback is present -- either way, the raw ```mermaid
+      // fence must be gone and no exception should have propagated.
+      expect(html).not.toContain("```mermaid");
+      expect(html).toMatch(/mermaid-wrap/);
+      expect(html.includes("<svg") || html.includes("mermaid-error")).toBe(true);
+    },
+    20000 // mermaid.render does real layout work in jsdom -- ~17s observed, well past the 5s default
+  );
 
   it("handles plain markdown with no HTML or mermaid content", async () => {
     const html = await renderMarkdownToSafeHtml("# Hello\n\nJust *plain* text.");

@@ -17,7 +17,7 @@ class VoiceSession:
     user. Ported from shiru/core/app.py's ShiruApp, minus with_local_audio()
     (see Task 13 for the local sounddevice transport, built on this same class)."""
 
-    def __init__(self, user_id: str, session_id: Optional[str] = None, provider_name: str = "ollama") -> None:
+    def __init__(self, user_id: str, session_id: Optional[str] = None, provider_name: str = "openai") -> None:
         self.user_id = user_id
         self.session_id = session_id or generate_id()
         self.provider_name = provider_name

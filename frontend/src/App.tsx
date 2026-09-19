@@ -6,6 +6,7 @@ import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { AudioLibrary } from "./pages/AudioLibrary";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
+import { MarkdownToPdf } from "./pages/MarkdownToPdf";
 import { PrReview } from "./pages/PrReview";
 import { Search } from "./pages/Search";
 import { Sources } from "./pages/Sources";
@@ -85,6 +86,14 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <VoiceAssistant />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/markdown-to-pdf"
+                  element={
+                    <ProtectedRoute>
+                      <MarkdownToPdf />
                     </ProtectedRoute>
                   }
                 />

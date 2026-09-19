@@ -33,5 +33,5 @@ class DeepResearchTool(Tool):
             )),
             ChatMessage(role="user", content=f"Topic: {topic}\n\nSearch results:\n{search_result.content}"),
         ]
-        text = await asyncio.to_thread(lambda: get_provider("ollama").complete(prompt).text)
+        text = await asyncio.to_thread(lambda: get_provider("openai").complete(prompt).text)
         return self._ok(text, topic=topic)

@@ -25,6 +25,12 @@ type SourceRow = {
   status: string;
 };
 
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function statusClass(status: string): string {
   if (status === "ready") return "bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-300";
   if (status === "failed") return "bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300";
@@ -39,6 +45,7 @@ export function Sources() {
 
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [videoUrl, setVideoUrl] = useState("");
   const [submittingVideo, setSubmittingVideo] = useState(false);
@@ -148,14 +155,93 @@ export function Sources() {
           <Card className="p-4">
             <form onSubmit={handleUpload}>
               <h2 className="text-sm font-semibold text-fg">Upload a PDF</h2>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="application/pdf"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="mt-3 w-full text-sm text-fg"
-              />
-              <Button type="submit" variant="primary" size="sm" disabled={!file || uploading} className="mt-3">
+
+              <label
+                htmlFor="pdf-upload"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragActive(true);
+                }}
+                onDragLeave={() => setDragActive(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragActive(false);
+                  const dropped = e.dataTransfer.files?.[0];
+                  if (dropped) setFile(dropped);
+                }}
+                className={`mt-3 flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border-2 border-dashed px-4 py-6 text-center transition ${
+                  dragActive
+                    ? "border-accent bg-accent/5"
+                    : "border-border hover:border-accent/50 hover:bg-surface-raised"
+                }`}
+              >
+                <input
+                  id="pdf-upload"
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/pdf"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  className="sr-only"
+                />
+                <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6 text-fg-muted">
+                  <path
+                    d="M12 16V4m0 0L7 9m5-5 5 5M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <p className="text-sm text-fg">
+                  <span className="font-medium text-accent">Browse</span> or drop a PDF here
+                </p>
+              </label>
+
+              {file && (
+                <div className="mt-3 flex items-center gap-3 rounded-md border border-border bg-surface-raised px-3 py-2">
+                  <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5 flex-shrink-0 text-fg-muted">
+                    <path
+                      d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinejoin="round"
+                    />
+                    <path d="M14 3v5h5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                  </svg>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-fg">{file.name}</p>
+                    <p className="text-xs text-fg-muted">{formatFileSize(file.size)}</p>
+                  </div>
+                  {!uploading && (
+                    <button
+                      type="button"
+                      aria-label="Remove file"
+                      onClick={() => {
+                        setFile(null);
+                        if (fileInputRef.current) fileInputRef.current.value = "";
+                      }}
+                      className="flex-shrink-0 rounded p-1 text-fg-muted hover:bg-surface hover:text-fg"
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
+                        <path
+                          d="M6 6l12 12M18 6 6 18"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {uploading && (
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-raised">
+                  <div className="h-full w-2/5 animate-pulse rounded-full bg-accent" />
+                </div>
+              )}
+
+              <Button type="submit" variant="primary" size="sm" disabled={!file || uploading} className="mt-3 w-full">
                 {uploading ? "Uploading..." : "Upload"}
               </Button>
             </form>

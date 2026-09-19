@@ -9,7 +9,7 @@ class Agent(abc.ABC):
     name: str = "agent"
     system_prompt: str = ""
 
-    def __init__(self, provider_name: str = "ollama", model: Optional[str] = None) -> None:
+    def __init__(self, provider_name: str = "openai", model: Optional[str] = None) -> None:
         self.provider_name = provider_name
         self.model = model
 

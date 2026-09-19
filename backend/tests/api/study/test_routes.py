@@ -38,10 +38,10 @@ def test_get_page_summary_generates_then_caches():
 
     first = client.get(f"/api/v1/study/{doc_id}/pages/1", headers=headers)
     assert first.status_code == 200
-    assert first.json()["data"]["explanation"]
+    assert first.json()["data"]["extracted_info"]
 
     second = client.get(f"/api/v1/study/{doc_id}/pages/1", headers=headers)
-    assert second.json()["data"]["explanation"] == first.json()["data"]["explanation"]
+    assert second.json()["data"]["extracted_info"] == first.json()["data"]["extracted_info"]
 
 
 def test_get_page_summary_for_missing_page_returns_404():

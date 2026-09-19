@@ -19,7 +19,7 @@ def build_registry(user_id: str) -> ToolRegistry:
     registry.register(CodeExecTool(settings))
     registry.register(QueryDocumentsTool(user_id=user_id))
     registry.register(FileSearchTool(user_id=user_id, files_root=settings.voice_files_root))
-    registry.register(VisionTool(settings))
+    registry.register(VisionTool())
     registry.register(BrowserTool(settings))
     registry.register(DeepResearchTool(web_search=web_search))
 

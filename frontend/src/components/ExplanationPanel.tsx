@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 
 import { getVideoBlocks, type VideoBlock } from "../lib/api";
+import { exportMarkdownAsPdf } from "../lib/exportPdf";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
+import { CopyButton } from "./ui/CopyButton";
 import { Input } from "./ui/Input";
 import { MarkdownMessage } from "./ui/MarkdownMessage";
 
@@ -22,6 +24,7 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
   const [blockIndex, setBlockIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +52,16 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
   function goToBlock(next: number) {
     if (next < 0 || next >= blockCount) return;
     setBlockIndex(next);
+  }
+
+  async function handleExportPdf() {
+    if (!block) return;
+    setPdfError(null);
+    try {
+      await exportMarkdownAsPdf(block.explanation, `Explanation - Block ${blockIndex + 1}`);
+    } catch (err) {
+      setPdfError(err instanceof Error ? err.message : "PDF export failed.");
+    }
   }
 
   const keyTerms = block?.key_terms
@@ -85,9 +98,13 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
             <Button size="sm" onClick={() => goToBlock(blockIndex + 1)} disabled={blockIndex >= blockCount - 1}>
               Next
             </Button>
+            <Button size="sm" onClick={handleExportPdf} disabled={!block}>
+              Export as PDF
+            </Button>
           </div>
         )}
       </div>
+      {pdfError && <p className="mb-2 text-xs text-danger-fg">{pdfError}</p>}
 
       <div className="flex-1 overflow-y-auto">
         {loading && (
@@ -107,7 +124,10 @@ export function ExplanationPanel({ videoId }: { videoId: string }) {
               </p>
             )}
             <div>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">Explanation</h4>
+              <div className="mb-1 flex items-center justify-between">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-fg-muted">Explanation</h4>
+                <CopyButton text={block.explanation} />
+              </div>
               <MarkdownMessage content={block.explanation} />
             </div>
             {keyTerms.length > 0 && (

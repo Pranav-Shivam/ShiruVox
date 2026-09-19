@@ -37,7 +37,7 @@ _TOOL_LOOP_INSTRUCTIONS = (
 
 class Orchestrator:
     def __init__(self, client, bus: EventBus, memory: MemoryManager, tools: ToolRegistry,
-                 router, planner, provider_name: str = "ollama") -> None:
+                 router, planner, provider_name: str = "openai") -> None:
         self.client = client
         self.bus = bus
         self.memory = memory

@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from "react";
-import { FolderOpen, GitPullRequest, Headphones, LogOut, Mic, Search, Video } from "lucide-react";
+import { FileText, FolderOpen, GitPullRequest, Headphones, LogOut, Mic, Search, Video } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
@@ -11,12 +11,13 @@ import { useToast } from "./ToastContext";
 import { ThemeSwitch } from "./ui/ThemeSwitch";
 
 const NAV_ITEMS = [
-  { to: "/sources", label: "Sources", icon: FolderOpen },
+  { to: "/sources", label: "Library", icon: FolderOpen },
   { to: "/search", label: "Search", icon: Search },
-  { to: "/audio", label: "Audio", icon: Headphones },
-  { to: "/videocall", label: "Video Call", icon: Video },
-  { to: "/pr-review", label: "PR Review", icon: GitPullRequest },
-  { to: "/voice", label: "Voice", icon: Mic },
+  { to: "/audio", label: "Audio Player", icon: Headphones },
+  { to: "/videocall", label: "Meet Now", icon: Video },
+  { to: "/pr-review", label: "Code Review", icon: GitPullRequest },
+  { to: "/voice", label: "Voice Assistant", icon: Mic },
+  { to: "/markdown-to-pdf", label: "MD 2 PDF", icon: FileText },
 ];
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>

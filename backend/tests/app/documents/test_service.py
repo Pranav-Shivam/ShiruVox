@@ -203,7 +203,9 @@ def test_image_only_pdf_falls_back_to_vision_llm_and_ingests():
     with patch("app.documents.service.select_ocr_engine", return_value="vision_llm"), \
          patch("app.documents.service.get_provider") as mock_get_provider:
         mock_provider = MagicMock()
-        mock_provider.complete.return_value.text = "Transcribed via vision LLM."
+        mock_provider.complete.return_value.text = (
+            '{"extracted_info": "Transcribed via vision LLM.", "explained_simple": "It means X.", "key_terms": "x"}'
+        )
         mock_get_provider.return_value = mock_provider
 
         document = service.ingest_pdf(client, user_id, "scanned.pdf", _image_only_pdf_bytes())
@@ -239,7 +241,9 @@ def test_image_only_pdf_vision_llm_fallback_honors_session_provider():
     with patch("app.documents.service.select_ocr_engine", return_value="vision_llm"), \
          patch("app.documents.service.get_provider") as mock_get_provider:
         mock_provider = MagicMock()
-        mock_provider.complete.return_value.text = "Transcribed via vision LLM."
+        mock_provider.complete.return_value.text = (
+            '{"extracted_info": "Transcribed via vision LLM.", "explained_simple": "It means X.", "key_terms": "x"}'
+        )
         mock_get_provider.return_value = mock_provider
 
         document = service.ingest_pdf(
@@ -268,7 +272,9 @@ def test_image_only_pdf_vision_llm_fallback_falls_back_to_server_default_when_no
     with patch("app.documents.service.select_ocr_engine", return_value="vision_llm"), \
          patch("app.documents.service.get_provider") as mock_get_provider:
         mock_provider = MagicMock()
-        mock_provider.complete.return_value.text = "Transcribed via vision LLM."
+        mock_provider.complete.return_value.text = (
+            '{"extracted_info": "Transcribed via vision LLM.", "explained_simple": "It means X.", "key_terms": "x"}'
+        )
         mock_get_provider.return_value = mock_provider
 
         document = service.ingest_pdf(client, user_id, "scanned.pdf", _image_only_pdf_bytes())

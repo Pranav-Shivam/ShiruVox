@@ -33,6 +33,7 @@ def get_page_summary(document_id: str, page_number: int, client: DBClient, user_
         raise not_found("Page not found for this document.")
     return ok(
         PageSummaryResponse(document_id=summary.document_id, page_number=summary.page_number,
-                             explanation=summary.explanation, key_terms=summary.key_terms),
+                             extracted_info=summary.extracted_info, explained_simple=summary.explained_simple,
+                             key_terms=summary.key_terms),
         message="Page summary retrieved.",
     )

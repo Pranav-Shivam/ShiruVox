@@ -90,3 +90,36 @@ def test_cannot_get_or_tag_another_users_document():
 
     tag_response = client.post(f"/api/v1/documents/{doc_id}/tags", headers=headers_b, json={"name": "geography"})
     assert tag_response.status_code == 404
+
+
+def test_get_page_image_returns_png():
+    headers = _auth_header()
+    files = {"file": ("everest.pdf", io.BytesIO(_make_pdf_bytes()), "application/pdf")}
+    doc_id = client.post("/api/v1/documents/upload", headers=headers, files=files).json()["data"]["id"]
+
+    response = client.get(f"/api/v1/documents/{doc_id}/pages/1/image", headers=headers)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_get_page_image_out_of_range_returns_404():
+    headers = _auth_header()
+    files = {"file": ("everest.pdf", io.BytesIO(_make_pdf_bytes()), "application/pdf")}
+    doc_id = client.post("/api/v1/documents/upload", headers=headers, files=files).json()["data"]["id"]
+
+    response = client.get(f"/api/v1/documents/{doc_id}/pages/99/image", headers=headers)
+
+    assert response.status_code == 404
+
+
+def test_cannot_get_another_users_page_image():
+    headers_a = _auth_header()
+    headers_b = _auth_header()
+    files = {"file": ("everest.pdf", io.BytesIO(_make_pdf_bytes()), "application/pdf")}
+    doc_id = client.post("/api/v1/documents/upload", headers=headers_a, files=files).json()["data"]["id"]
+
+    response = client.get(f"/api/v1/documents/{doc_id}/pages/1/image", headers=headers_b)
+
+    assert response.status_code == 404

@@ -8,3 +8,19 @@ dist/
 *.egg-info/
 data/
 .worktrees/
+
+# stray empty files from broken shell redirects
+/=
+/CACHED
+/\[auth\]
+/\[internal\]
+/\[stt
+/\[stt\]
+/\[tts
+/\[tts\]
+/exporting
+/naming
+/reading
+/resolve
+/transferring
+/unpacking

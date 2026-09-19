@@ -14,12 +14,14 @@ class PageSummaryRepository:
             return None
         r = dict(zip(cols, rows[0]))
         return PageSummarySchema(id=r["id"], document_id=r["document_id"], page_number=r["page_number"],
-                                  explanation=r["explanation"], key_terms=r["key_terms"], created_at=r.get("created_at"))
+                                  extracted_info=r["extracted_info"], explained_simple=r["explained_simple"],
+                                  key_terms=r["key_terms"], created_at=r.get("created_at"))
 
     def insert(self, client, summary: PageSummarySchema) -> PageSummarySchema:
         client.execute(
-            f"""INSERT INTO {PAGE_SUMMARIES_TABLE} (id, document_id, page_number, explanation, key_terms)
-                VALUES (%s, %s, %s, %s, %s)""",
-            [summary.id, summary.document_id, summary.page_number, summary.explanation, summary.key_terms],
+            f"""INSERT INTO {PAGE_SUMMARIES_TABLE} (id, document_id, page_number, extracted_info, explained_simple, key_terms)
+                VALUES (%s, %s, %s, %s, %s, %s)""",
+            [summary.id, summary.document_id, summary.page_number, summary.extracted_info,
+             summary.explained_simple, summary.key_terms],
         )
         return self.get(client, summary.document_id, summary.page_number)

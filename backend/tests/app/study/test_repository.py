@@ -18,12 +18,14 @@ def test_insert_and_get_page_summary():
 
     PageSummaryRepository().insert(
         client, PageSummarySchema(id=uuid.uuid4().hex[:32], document_id=doc.id, page_number=1,
-                                    explanation="Explains cell energy.", key_terms="mitochondria, ATP")
+                                    extracted_info="Cell energy is made by mitochondria.",
+                                    explained_simple="Explains cell energy.", key_terms="mitochondria, ATP")
     )
     fetched = PageSummaryRepository().get(client, doc.id, 1)
 
     assert fetched is not None
-    assert fetched.explanation == "Explains cell energy."
+    assert fetched.extracted_info == "Cell energy is made by mitochondria."
+    assert fetched.explained_simple == "Explains cell energy."
 
 
 def test_get_returns_none_when_not_cached():

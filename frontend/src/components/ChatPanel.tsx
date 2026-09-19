@@ -15,6 +15,7 @@ import { useLlmSession } from "../llm/LlmSessionContext";
 import { PERSONAS, personaById } from "../lib/personas";
 import { Badge } from "./ui/Badge";
 import { Button } from "./ui/Button";
+import { CopyButton } from "./ui/CopyButton";
 import { Input } from "./ui/Input";
 import { MarkdownMessage } from "./ui/MarkdownMessage";
 import { Select } from "./ui/Select";
@@ -54,6 +55,7 @@ function MessageBubble({ message }: { message: MessageItem }) {
         <MarkdownMessage content={message.content} className={isUser ? "prose-invert" : ""} />
         {message.status === "failed" && <p className="mt-1 text-[11px] text-danger-fg">Failed to generate.</p>}
         <CitationChips citations={message.citations} />
+        <CopyButton text={message.content} className="mt-1" />
       </div>
     </div>
   );
@@ -214,9 +216,6 @@ export function ChatPanel({ sourceType, sourceId }: { sourceType: string; source
           )}
           <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
             <option value="openai">OpenAI</option>
-            <option value="anthropic">Anthropic</option>
-            <option value="gemini">Gemini</option>
-            <option value="ollama">Ollama</option>
           </Select>
         </div>
         <div className="flex items-center gap-2">
