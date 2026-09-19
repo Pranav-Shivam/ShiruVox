@@ -56,7 +56,13 @@ import { LLM_PROVIDER_KEY as _LLM_PROVIDER_KEY } from "../llm/LlmSessionContext"
 describe("AuthContext logout", () => {
   it("clears session LLM keys on logout", () => {
     sessionStorage.setItem(_LLM_PROVIDER_KEY, "openai");
-    const { result } = renderAuthHook(() => useAuth(), { wrapper: AuthProvider });
+    const { result } = renderAuthHook(() => useAuth(), {
+      wrapper: ({ children }) => (
+        <ToastProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </ToastProvider>
+      ),
+    });
 
     authAct(() => {
       result.current.logout();

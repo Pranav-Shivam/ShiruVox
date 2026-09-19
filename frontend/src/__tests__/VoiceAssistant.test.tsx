@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthProvider } from "../auth/AuthContext";
 import { ToastProvider } from "../components/ToastContext";
+import { LlmSessionProvider } from "../llm/LlmSessionContext";
 import { ThemeProvider } from "../theme/ThemeContext";
 
 const mockStart = vi.fn().mockResolvedValue(undefined);
@@ -59,7 +60,9 @@ function renderPage() {
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <VoiceAssistant />
+            <LlmSessionProvider>
+              <VoiceAssistant />
+            </LlmSessionProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>
