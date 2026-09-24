@@ -35,6 +35,11 @@ ID_MAP = ROOT / "eval" / "corpus" / "ingest_map.json"
 sys.path.insert(0, str(ROOT / "backend"))
 os.chdir(ROOT / "backend")  # relative settings paths (chroma dir, .env) resolve like the app
 
+from isolate import use_eval_storage  # noqa: E402
+
+use_eval_storage(ROOT / "backend")  # own DB + Chroma dir; backend tests truncate the dev DB
+
+
 from app.llm.base import ChatMessage  # noqa: E402
 from app.llm.registry import get_provider  # noqa: E402
 from app.retrieval.service import RetrievalService  # noqa: E402

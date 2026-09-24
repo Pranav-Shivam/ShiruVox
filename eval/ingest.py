@@ -20,6 +20,11 @@ CORPUS = ROOT / "eval" / "corpus"
 sys.path.insert(0, str(ROOT / "backend"))
 os.chdir(ROOT / "backend")  # relative settings paths (chroma dir, .env) resolve like the app
 
+from isolate import use_eval_storage  # noqa: E402
+
+use_eval_storage(ROOT / "backend")  # own DB + Chroma dir; backend tests truncate the dev DB
+
+
 from app.auth.repository import UserRepository  # noqa: E402
 from app.auth.service import UserService  # noqa: E402
 from app.documents.service import DocumentService  # noqa: E402
