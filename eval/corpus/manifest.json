@@ -1,0 +1,46 @@
+{
+  "sources": {
+    "relativity_part1": {
+      "source_type": "document",
+      "file": "relativity_part1.pdf",
+      "title": "Relativity: The Special and General Theory, Part I (Einstein)",
+      "gutenberg_id": 30155,
+      "pages": 32
+    },
+    "modest_proposal": {
+      "source_type": "document",
+      "file": "modest_proposal.pdf",
+      "title": "A Modest Proposal (Swift)",
+      "gutenberg_id": 1080,
+      "pages": 9
+    },
+    "art_of_war_1_3": {
+      "source_type": "document",
+      "file": "art_of_war_1_3.pdf",
+      "title": "The Art of War, Chapters I-III (Sun Tzu, trans. Giles)",
+      "gutenberg_id": 132,
+      "pages": 14
+    },
+    "yt_swiggy_ai_hiring": {
+      "source_type": "video",
+      "url": "https://www.youtube.com/watch?v=CkX6Y1qcfto",
+      "youtube_id": "CkX6Y1qcfto",
+      "title": "Swiggy Stopped Using LeetCode for AI Hiring?! | Swiggy AI Podcast",
+      "channel": "codebasics"
+    },
+    "yt_agentic_demo_to_prod": {
+      "source_type": "video",
+      "url": "https://www.youtube.com/watch?v=ZIAzZtKWmbI",
+      "youtube_id": "ZIAzZtKWmbI",
+      "title": "Demo to Production. Architect a Real Agentic AI System (Step by Step)",
+      "channel": "Applied with AI - Sanjay Kumar"
+    },
+    "yt_agentic_design_interview": {
+      "source_type": "video",
+      "url": "https://www.youtube.com/watch?v=I4sGn8Z1vpI",
+      "youtube_id": "I4sGn8Z1vpI",
+      "title": "20 Agentic AI System Design Interview Questions & Solutions",
+      "channel": "Keerti Purswani"
+    }
+  }
+}

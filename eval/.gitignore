@@ -1,0 +1,4 @@
+corpus/raw/
+corpus/ingest_map.json
+__pycache__/
+corpus/transcripts/
