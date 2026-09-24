@@ -5,6 +5,7 @@ from api.v1.auth.routes import router as auth_router
 from api.v1.chat.routes import router as chat_router
 from api.v1.dictation.routes import router as dictation_router
 from api.v1.documents.routes import router as documents_router
+from api.v1.eval.routes import router as eval_router
 from api.v1.health.routes import router as health_router
 from api.v1.notes.routes import router as notes_router
 from api.v1.pr_review.routes import router as pr_review_router
@@ -30,3 +31,4 @@ api_router.include_router(audio_router, prefix="/audio")
 api_router.include_router(system_router, prefix="/system")
 api_router.include_router(dictation_router, prefix="/dictation")
 api_router.include_router(pr_review_router, prefix="/pr_review")
+api_router.include_router(eval_router, prefix="/eval")

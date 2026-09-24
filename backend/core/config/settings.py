@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 from pydantic import Field
@@ -52,6 +53,7 @@ class Settings(BaseSettings):
     voice_frame_ms: int = 20
     ocr_service_url: str = Field(default="http://localhost:8100", validation_alias="SHIRUVOX_OCR_SERVICE_URL")
     ocr_service_timeout_s: int = 120
+    eval_results_dir: str = str(Path(__file__).resolve().parents[3] / "eval" / "results")
 
 
 @lru_cache
