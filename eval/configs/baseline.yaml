@@ -1,0 +1,6 @@
+name: baseline
+mode: hybrid      # hybrid | vector | keyword
+use_hyde: true
+rrf_k: 60
+overfetch: null   # null = retrieval default max(n_results*4, 10)
+n_results: 5      # same as the app chat default (RetrievalService.hybrid_search)
