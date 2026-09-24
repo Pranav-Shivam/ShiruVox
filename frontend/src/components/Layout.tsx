@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from "react";
-import { FileText, FolderOpen, GitPullRequest, Headphones, LogOut, Mic, Search, Video } from "lucide-react";
+import { BarChart3, FileText, FolderOpen, GitPullRequest, Headphones, LogOut, Mic, Search, Video } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
@@ -16,6 +16,7 @@ const NAV_ITEMS = [
   { to: "/audio", label: "Audio Player", icon: Headphones },
   { to: "/videocall", label: "Meet Now", icon: Video },
   { to: "/pr-review", label: "Code Review", icon: GitPullRequest },
+  { to: "/eval", label: "RAG Eval", icon: BarChart3 },
   { to: "/voice", label: "Voice Assistant", icon: Mic },
   { to: "/markdown-to-pdf", label: "MD 2 PDF", icon: FileText },
 ];

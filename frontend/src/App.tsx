@@ -4,6 +4,7 @@ import { AuthProvider } from "./auth/AuthContext";
 import { LlmSessionProvider } from "./llm/LlmSessionContext";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { AudioLibrary } from "./pages/AudioLibrary";
+import { Eval } from "./pages/Eval";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
 import { MarkdownToPdf } from "./pages/MarkdownToPdf";
@@ -78,6 +79,14 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <PrReview />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/eval"
+                  element={
+                    <ProtectedRoute>
+                      <Eval />
                     </ProtectedRoute>
                   }
                 />
