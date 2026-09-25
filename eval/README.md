@@ -26,6 +26,56 @@ Definitions and edge cases (abstentions, empty contexts) are in [`judge/rubric.m
 (rubric version `v1`). **Answer relevancy is an LLM-rated score, not the embedding-based RAGAS
 variant.** For unanswerable questions, abstaining is the correct behaviour.
 
+## How it was built
+
+```
+corpus (3 PDFs + 3 videos) -> ingest into isolated DB -> 156-question dataset
+   -> run.py (retrieve + generate, one config) -> judge batches (Claude agents)
+   -> score.py (validate + merge) -> results/<run>.json -> compare.py / dashboard
+```
+
+1. **Corpus and dataset.** Public-domain texts plus three YouTube videos (Whisper transcripts where
+   captions were missing). LLM agents read the source and wrote 156 question/answer pairs, on purpose
+   including unanswerable and multi-chunk questions. A schema test and a pinned sha256 keep the
+   dataset fixed between runs.
+2. **Tunable retrieval.** `hybrid_search` gained four knobs (`use_hyde`, `rrf_k`, `overfetch`,
+   `mode`) with tests and unchanged defaults, so every experiment is a YAML config, not a code edit.
+3. **Runner.** For each question: retrieve, build the chat prompt, generate, record contexts, answer
+   and latency. Eval data lives in its own Postgres database and Chroma directory so it cannot be
+   wiped by the backend test suite (which truncates the dev database).
+4. **Judging with parallel Claude agents.** Each run is cut into batches of 10 samples; one agent per
+   batch scores the four metrics against a versioned rubric (`judge/rubric.md`). `score.py` refuses to
+   merge unless every sample has a score, so partial or malformed judging cannot reach the results.
+5. **Statistics.** Runs are compared with a paired bootstrap 95% CI over per-sample differences, and a
+   change is called an improvement only if the interval excludes zero.
+6. **Serving.** The backend exposes the committed result files; the `/eval` dashboard renders them.
+   Results follow a JSON schema (`results/run.schema.json`) shared by both sides.
+
+### Decisions worth explaining
+
+- **Claude agents as judge instead of an API-key judge.** No extra key or spend, parallel by
+  design, and the rubric is auditable. Cost: a single-model judge, so it needs human validation.
+- **Isolated eval storage.** Found the hard way: a test run truncated the ingested corpus.
+- **Rank runs by paired CI, not by raw means.** Differences of 0.01 to 0.02 are noise on 156 items.
+- **Abstention counts as correct on unanswerable questions**, which is what exposed that the app's
+  prompt never tells the model to decline.
+
+### Problems hit and fixed
+
+| Problem | Fix |
+|---|---|
+| Dashboard rendered blank on the real backend: list endpoint returned a flat shape, frontend expected nested. Each side had only been tested against its own mock. | Aligned the contract, added the schema, re-verified in a browser against the real backend. |
+| Keyword-only run aborted: an "empty retrieval means missing corpus" check fired on a legitimate result. | Skip that check in keyword mode. Also produced the finding that keyword search matched 24 of 156 queries. |
+| Duplicate generation processes appended duplicate rows. | Deduplicated, restored dataset order, re-cut batches. |
+| Judge agents hit the concurrency cap and a spend limit. | Launched in waves and re-ran only the failed batches. |
+| First README draft overstated significance (CI was on the overall score only). | Reworded to claim only what the test supports. |
+
+### What I would do next
+
+Human-label 40 samples to measure judge agreement (tooling ready in `validation/`), review the
+synthetic dataset, fix keyword matching for natural-language queries, add an abstention instruction
+to the chat prompt, and run a small eval on every PR.
+
 ## Setup
 
 | | |
