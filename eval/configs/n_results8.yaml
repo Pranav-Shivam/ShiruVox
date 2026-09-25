@@ -1,0 +1,6 @@
+name: n_results8
+mode: hybrid
+use_hyde: true
+rrf_k: 60
+overfetch: null
+n_results: 8

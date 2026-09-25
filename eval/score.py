@@ -15,6 +15,7 @@ from pathlib import Path
 RESULTS = Path(__file__).resolve().parent / "results"
 METRICS = ("faithfulness", "context_precision", "context_recall", "answer_relevancy")
 STUDY_NULL = ("context_recall", "answer_relevancy")
+VIDEO_CONTEXT_CHARS = 200  # committed results keep only an excerpt of third-party transcript text
 SAMPLE_FIELDS = ("id", "surface", "source_type", "source_id", "difficulty", "question", "ground_truth")
 
 
@@ -64,8 +65,11 @@ def build_result(meta: dict, generated: list[dict], score_rows: dict[str, dict],
         raise ValueError(f"missing score rows for {len(missing)} items: {missing}")
     samples = []
     for g in generated:
+        contexts = g["contexts"]
+        if g["source_type"] == "video":
+            contexts = [c if len(c) <= VIDEO_CONTEXT_CHARS else c[:VIDEO_CONTEXT_CHARS] + "..." for c in contexts]
         samples.append({
-            **{k: g[k] for k in SAMPLE_FIELDS}, "contexts": g["contexts"], "answer": g["answer"],
+            **{k: g[k] for k in SAMPLE_FIELDS}, "contexts": contexts, "answer": g["answer"],
             "scores": _clean(score_rows[g["id"]], g["surface"]), "latency_ms": g["latency_ms"],
         })
     latencies = [s["latency_ms"] for s in samples]

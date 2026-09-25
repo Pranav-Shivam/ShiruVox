@@ -75,3 +75,14 @@ def test_out_of_range_score_rejected():
     rows["a"]["faithfulness"] = 1.5
     with pytest.raises(ValueError, match="faithfulness"):
         score.build_result(META, GENERATED, rows, 1, "m")
+
+
+def test_video_contexts_truncated_document_contexts_kept():
+    long_ctx = "x" * 500
+    video = {**_gen("v", "youtube_chat", 100.0), "source_type": "video", "contexts": [long_ctx, "short"]}
+    doc = {**_gen("d", "document_chat", 100.0), "contexts": [long_ctx]}
+    rows = {"v": _row("v", 1.0, 1.0, 1.0, 1.0), "d": _row("d", 1.0, 1.0, 1.0, 1.0)}
+    result = score.build_result(META, [video, doc], rows, 1, "claude-x")
+    by_id = {s["id"]: s for s in result["samples"]}
+    assert by_id["v"]["contexts"] == ["x" * score.VIDEO_CONTEXT_CHARS + "...", "short"]
+    assert by_id["d"]["contexts"] == [long_ctx]

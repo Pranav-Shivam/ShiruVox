@@ -126,7 +126,7 @@ def main() -> None:
                 overfetch=cfg["overfetch"], mode=cfg["mode"],
             )
             contexts = [h.text for h in hits]
-            if not contexts:
+            if not contexts and cfg["mode"] != "keyword":  # keyword-only can legitimately match nothing
                 sys.exit(f"{item['id']}: retrieval returned no chunks for {item['source_id']} "
                          f"(db_id {src['db_id']}); is it still ingested? rerun eval/ingest.py")
             result = provider.complete(build_messages(item["question"], contexts))

@@ -1,0 +1,6 @@
+name: vector_only
+mode: vector
+use_hyde: true
+rrf_k: 60
+overfetch: null
+n_results: 5

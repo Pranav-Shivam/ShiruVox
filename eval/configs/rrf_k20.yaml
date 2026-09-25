@@ -1,0 +1,6 @@
+name: rrf_k20
+mode: hybrid
+use_hyde: true
+rrf_k: 20
+overfetch: null
+n_results: 5
