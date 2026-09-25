@@ -83,6 +83,13 @@ Both are GPU containers with non-conflicting ports (8100/8101/8102), so they can
 docker compose -f docker-compose.gpu-services.yml up --build
 ```
 
+## RAG evaluation
+
+Retrieval and answer quality are measured on a 156-question benchmark with faithfulness, context
+precision, context recall and answer relevancy, viewable in the app at `/eval`. Main finding:
+dropping HyDE halves latency (12.7 s to 6.7 s) with no measurable quality loss. Method, results,
+limitations and how to reproduce are in [`eval/README.md`](eval/README.md).
+
 ## Repo layout
 
 ```
@@ -90,6 +97,7 @@ backend/
   app/<module>/        constant, enum, schema, repository, service
   api/v1/<module>/     request, response, routes
   migrations/           SQL migrations, applied via migrations.apply; migrations.reset wipes+rebuilds from scratch
+eval/                   RAG eval harness: corpus, dataset, runner, judge rubric, results
 frontend/
   src/pages/            route-level views
   src/components/       ChatPanel, NotesPanel, TagsPanel, StudyPanel, Layout
