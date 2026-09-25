@@ -1,15 +1,17 @@
 from pydantic import BaseModel
 
-from app.eval.schema import Latency, Run, Scores
+from app.eval.schema import Config, Dataset, Judge, Latency, Metrics, Run
 
 
 class RunSummaryResponse(BaseModel):
+    """A run without its samples: same nested shape as the run file, so the list and detail routes agree."""
+
     run_id: str
     created_at: str
-    config_name: str
-    judge_model: str
-    n_items: int
-    aggregate: Scores
+    dataset: Dataset
+    config: Config
+    judge: Judge
+    metrics: Metrics
     latency: Latency
 
     @classmethod
@@ -17,10 +19,10 @@ class RunSummaryResponse(BaseModel):
         return cls(
             run_id=run.run_id,
             created_at=run.created_at,
-            config_name=run.config.name,
-            judge_model=run.judge.model,
-            n_items=run.dataset.n_items,
-            aggregate=run.metrics.aggregate,
+            dataset=run.dataset,
+            config=run.config,
+            judge=run.judge,
+            metrics=run.metrics,
             latency=run.latency,
         )
 

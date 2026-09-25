@@ -47,10 +47,10 @@ def test_list_runs_newest_first_without_samples(client, headers, results_dir):
     data = response.json()["data"]
     assert [r["run_id"] for r in data] == ["new", "old"]
     first = data[0]
-    assert first["config_name"] == "hyde"
-    assert first["judge_model"] == "j2"
-    assert first["n_items"] == 1
-    assert first["aggregate"]["faithfulness"] == 0.9
+    assert first["config"]["name"] == "hyde"
+    assert first["judge"]["model"] == "j2"
+    assert first["dataset"]["n_items"] == 1
+    assert first["metrics"]["aggregate"]["faithfulness"] == 0.9
     assert first["latency"]["p95_ms"] == 200.0
     assert "samples" not in first
 

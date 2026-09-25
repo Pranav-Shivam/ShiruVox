@@ -105,6 +105,7 @@ function Overview({ runs }: { runs: EvalRunSummary[] }) {
 
   const head = (key: SortKey, label: string) => (
     <th
+      key={key}
       scope="col"
       aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
       className="px-3 py-2 text-left font-medium"
@@ -244,7 +245,7 @@ function History({ runs }: { runs: EvalRunSummary[] }) {
   const data = useMemo(
     () =>
       [...runs].sort(byTime).map((r) => ({
-        date: new Date(r.created_at).toLocaleDateString(),
+        label: r.config.name,
         ...Object.fromEntries(METRIC_KEYS.map((k) => [k, r.metrics.aggregate[k] ?? undefined])),
       })),
     [runs],
@@ -255,7 +256,7 @@ function History({ runs }: { runs: EvalRunSummary[] }) {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
             <CartesianGrid stroke="var(--color-border)" />
-            <XAxis dataKey="date" stroke="var(--color-fg-muted)" fontSize={12} />
+            <XAxis dataKey="label" stroke="var(--color-fg-muted)" fontSize={12} />
             <YAxis domain={[0, 1]} stroke="var(--color-fg-muted)" fontSize={12} />
             <Tooltip contentStyle={TOOLTIP_STYLE} />
             <Legend />
