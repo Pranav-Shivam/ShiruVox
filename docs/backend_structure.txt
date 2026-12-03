@@ -1,4 +1,4 @@
-Backend struct. Layer order: route -> service -> repo -> Postgress.
+Backend struct. Layer order: route -> service -> repo -> DB/LLM whatever is needed.
 
 backend/
 ├── api/v1/{module}/          route.py · request.py · response.py
